@@ -6,6 +6,10 @@ work/
 .venv/
 __pycache__/
 voice/samples/
+# His verbatim words stay on this machine; the brain keeps them (brain ADR 009, T15a).
+bible/stories/*
+!bible/stories/README.md
+docs/interview/
 
 uv.lock
 .env

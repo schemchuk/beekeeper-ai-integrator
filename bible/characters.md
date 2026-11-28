@@ -2,8 +2,7 @@
 
 Draft, agreed with Volodymyr on 2026-11-24. Looks are not final.
 
-Premise (Volodymyr's words, keep them): "я жив так далеко і уособлено, що вовк мені почту
-носив, а ведмідь казав «Добрий день»". Pylyp lived so far out in the forest that the wolf
+Premise (Volodymyr's own words are in his brain, not here): Pylyp lived so far out in the forest that the wolf
 delivered his mail and the bear said "Good day". Now he is an IT admin in Germany, and the forest friends drop by.
 
 | Character | UA | DE | Role (draft) |
@@ -11,7 +10,7 @@ delivered his mail and the bear said "Good day". Now he is an IT admin in German
 | Pylyp | Пилип | Philipp | Beekeeper, 57, retrained as sysadmin/automation engineer in Germany. Volodymyr's alter ego. Back in Ukraine a well-known beekeeper: honey and bee products, honey drinks, fairs (selling his wife's handmade too), queen rearing and selection, instrumental insemination of queens. Never begs for work: a gentleman looking for the right match, who may agree to automate a client's routine and leave them the blooming field (2026-11-25). |
 | Bee | Бзинька | Bsinka | His sidekick and toughest code reviewer. Original look, nothing like other famous cartoon bees. |
 | Bear | Медунко | Medunko | Polite neighbour, always begs Pylyp for honey, and in German also for Met (mead): the name already says it; says "Добрий день". Introduced from the start. Winter: asleep in his den, sucking his paw. |
-| Wolf | Сірий | Isegrim | Old, cunning wolf ("старий та хитрий вовчара"). The forest postman, now brings rejection letters. Visits Pylyp on quiet evenings. |
+| Wolf | Сірий | Isegrim | Old, cunning wolf. The forest postman, now brings rejection letters. Visits Pylyp on quiet evenings. |
 | Hedgehog | Колючка | Pieks | The apiary's sanitary officer, guards it from rodents too. Unsociable, but always comes out when Pylyp works at the apiary. Pylyp treats him to cut-out drone brood. Winter: asleep. |
 | Host | Ведуча | Moderatorin | Interviewer from episode 001. |
 
@@ -37,11 +36,10 @@ the Jobcenter, "relevante Berufserfahrung in Deutschland", Kubernetes.
   Beekeepers and their friends always drink herbal tea: teapot, cups, a strainer, a bunch of
   dried herbs, honey with a honey dipper. No coffee anywhere on screen, not even steam from a
   mug. Who drinks coffee in this world is never shown or named, so nobody takes offence.
-- **Faith is never mocked** (Volodymyr, 2026-11-27): "Пасічники взагалі то віруючі люди,
-  айтішники теж мають свого Бога", explained for us, "ні в якому разі не обсмоктувати в
-  мультику". No jokes about God, priests or church, not even the saying "Який піп таке його
-  набоженьство". Pylyp's lofty "Слава Богу, все можна автоматизувати" stays: it is gratitude,
-  not mockery.
+- **Faith is never mocked** (Volodymyr, 2026-11-27): beekeepers are believers, and IT people
+  have their own God too, so faith is never made fun of in the cartoon. No jokes about God,
+  priests or church, not even the folk saying about the priest and his service. Pylyp's lofty
+  thanks to God that everything can be automated stays: it is gratitude, not mockery.
 - Medunko keeps his Ukrainian name in German too: Germans hear "Met" in it. Isegrim and
   Pieks are the German fable names (see the note above the looks).
 

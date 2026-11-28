@@ -46,7 +46,8 @@ systemctl --user disable --now beekeeper-factory   # switch it off
 - Any text -> handed to his brain (`factory/handover.py`, below) and saved verbatim to
   `work/factory/inbox/` (local, never committed) first ("Записав, розбираю."), then the
   intake brain job (T27, `prompts/intake.md`) decides: story, command, both, or unsure.
-  - story: the factory writes it word for word to `bible/stories/<date>-telegram-<id>.md`,
+  - story: the factory writes it word for word to `bible/stories/<date>-telegram-<id>.md`
+    (local, gitignored: his verbatim words stay on this machine and in his brain),
     the brain adds the seed to `bible/ideas.md` (and new facts to the calendar or
     characters), the idea goes to the end of `factory/queue.yaml`; the reply says its
     place and release date;

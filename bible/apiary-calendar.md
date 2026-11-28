@@ -1,8 +1,8 @@
 # Apiary calendar
 
 The series follows the beekeeper's year: the topic of each episode fits the season.
-Rule from Volodymyr: "орієнтуємось на графік робіт пасічника, а автоматизатор-сисадмін
-завжди пристосується". Lyrical digressions are always allowed, especially in autumn and winter.
+Rule from Volodymyr: follow the beekeeper's work schedule, the automation sysadmin will
+always adapt. Lyrical digressions are always allowed, especially in autumn and winter.
 
 Facts come from Volodymyr's stories (see `stories/`). Fill in the other seasons as he tells them.
 
