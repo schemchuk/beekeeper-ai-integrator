@@ -69,7 +69,7 @@ def test_start_gets_a_greeting(tmp_path):
     factory = make(tmp_path, bot)
     assert factory.poll_once(timeout=0) == 1
     assert bot.sent == [GREETING]
-    assert not (tmp_path / "voice/inbox").exists()
+    assert not (tmp_path / "work/factory/inbox").exists()
 
 
 def test_text_is_saved_verbatim(tmp_path):
@@ -77,7 +77,7 @@ def test_text_is_saved_verbatim(tmp_path):
     bot = FakeBot([[text(7, tale)]])
     factory = make(tmp_path, bot)
     factory.poll_once(timeout=0)
-    (saved,) = (tmp_path / "voice/inbox").iterdir()
+    (saved,) = (tmp_path / "work/factory/inbox").iterdir()
     assert saved.name == "2026-11-26-1230-telegram-7.md"
     assert tale in saved.read_text(encoding="utf-8")
     assert bot.sent == [SAVED]
@@ -90,7 +90,7 @@ def test_voice_is_downloaded_by_the_worker(tmp_path):
     factory.poll_once(timeout=0)
     assert bot.sent == []  # slow work is not done in the poller
     drain(factory)
-    saved = tmp_path / "voice/inbox/2026-11-26-1230-telegram-8.ogg"
+    saved = tmp_path / "work/factory/voice/2026-11-26-1230-telegram-8.ogg"
     assert saved.read_bytes() == b"OGG F1"
     assert bot.sent == [SAVED_VOICE]
 
@@ -212,11 +212,11 @@ def test_text_goes_to_intake_and_leaves_the_inbox(tmp_path):
     factory = Factory(bot, root=tmp_path, clock=lambda: NOW, wall=FakeWall(), intake=intake)
     factory.poll_once(timeout=0)
     assert bot.sent == [TAKEN]
-    assert len(list((tmp_path / "voice/inbox").iterdir())) == 1  # safe before sorting
+    assert len(list((tmp_path / "work/factory/inbox").iterdir())) == 1  # safe before sorting
     drain(factory)
     assert intake.seen == [("А було таке...", 7)]
     assert bot.sent == [TAKEN, "У черзі №1."]
-    assert list((tmp_path / "voice/inbox").iterdir()) == []
+    assert list((tmp_path / "work/factory/inbox").iterdir()) == []
 
 
 def test_failed_sorting_keeps_the_message(tmp_path):
@@ -227,8 +227,8 @@ def test_failed_sorting_keeps_the_message(tmp_path):
     factory = Factory(bot, root=tmp_path, clock=lambda: NOW, wall=FakeWall(), intake=intake)
     factory.poll_once(timeout=0)
     drain(factory)
-    assert "voice/inbox" in bot.sent[-1]
-    (kept,) = (tmp_path / "voice/inbox").iterdir()
+    assert "work/factory/inbox" in bot.sent[-1]
+    (kept,) = (tmp_path / "work/factory/inbox").iterdir()
     assert "А було таке..." in kept.read_text(encoding="utf-8")
 
 
@@ -267,7 +267,7 @@ def test_voice_note_is_heard_shown_back_and_taken_in(tmp_path):
     assert intake.seen == [("А було таке: ведмідь заснув у вулику.", 8)]
     assert bot.sent[2] == "У черзі №1."
     assert (tmp_path / "work/factory/voice/2026-11-26-1230-telegram-8.ogg").exists()
-    assert list((tmp_path / "voice/inbox").iterdir()) == []  # sorted, so removed
+    assert list((tmp_path / "work/factory/inbox").iterdir()) == []  # sorted, so removed
 
 
 def test_voice_caption_goes_with_the_text(tmp_path):
@@ -320,7 +320,7 @@ def test_voice_heard_but_not_sorted_stays_in_the_inbox(tmp_path):
     )
     factory.poll_once(timeout=0)
     drain(factory)
-    (kept,) = (tmp_path / "voice/inbox").iterdir()
+    (kept,) = (tmp_path / "work/factory/inbox").iterdir()
     assert "ведмідь заснув" in kept.read_text(encoding="utf-8")
     assert "Whisper transcript" in kept.read_text(encoding="utf-8")
 
@@ -352,7 +352,7 @@ def test_pogodzhuyu_needs_no_brain_and_no_inbox(tmp_path):
     drain(factory)
     assert bot.sent == ["Прийняв 004."]
     assert intake.seen == []
-    assert not (tmp_path / "voice/inbox").exists()
+    assert not (tmp_path / "work/factory/inbox").exists()
 
 
 def test_pogodzhuyu_with_nothing_waiting(tmp_path):
@@ -386,7 +386,7 @@ def test_a_reply_to_the_script_is_an_edit(tmp_path):
     assert review.routed == [("Заміни фінал.", 501)]
     assert intake.seen == []
     assert bot.sent == [TAKEN]  # nothing more: the new script came from the review
-    assert list((tmp_path / "voice/inbox").iterdir()) == []
+    assert list((tmp_path / "work/factory/inbox").iterdir()) == []
 
 
 def test_other_text_still_goes_to_the_intake(tmp_path):

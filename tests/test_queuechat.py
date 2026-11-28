@@ -207,7 +207,7 @@ def test_queue_command_skips_the_brain(tmp_path):
     ((shown, kb),) = bot.sent
     assert shown == "Черга:\n1. Пошта, вт 01.12"
     assert kb == [[("✏ 1", "q:edit:1"), ("🗑 1", "q:del:1")]]
-    assert not (tmp_path / "voice/inbox").exists()
+    assert not (tmp_path / "work/factory/inbox").exists()
 
 
 def test_button_edits_the_pressed_message(tmp_path):
