@@ -10,7 +10,9 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
 - The idea's source file, if it is a path; then `bible/README.md`, `bible/characters.md`,
   `bible/apiary-calendar.md` (the season of the release date), `bible/ideas.md`.
 - `docs/product.md` §4 (content rules) and `BRIEF.md` (cover rule, post rules).
-- `voice/volodymyr.md`: how Pylyp talks (he is Volodymyr by implication only).
+- How Pylyp talks: the block "How Volodymyr speaks" given with this prompt (his own words
+  from his brain; Pylyp is Volodymyr by implication only). Never copy those words into a
+  file; they may shape the lines, not be pasted whole.
 - The two latest `episodes/*/episode.yaml`: copy their structure and their level of detail.
 - `characters/cast.yaml`: the only valid `who` values.
 

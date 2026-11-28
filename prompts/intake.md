@@ -39,7 +39,8 @@ Read `bible/README.md` and follow it, except the verbatim file: the factory writ
 Read `bible/characters.md` and `bible/ideas.md` first so you do not add a duplicate. If the
 story is the same seed as an existing row, add the source to that row instead of a new one.
 Write the bible in English (Ukrainian names and quotes stay as they are). Do not touch
-`voice/` (a daily job collects his phrases) or anything outside `bible/`.
+anything outside `bible/`; his phrases go to his brain by another way, never into a file
+here.
 
 In `story` give `title`: a short Ukrainian title for the queue (2-6 words, like the titles
 in `bible/ideas.md`).
@@ -57,8 +58,7 @@ For `both`, the new story's idea is not in the list yet: use `"idea": 0` for it.
 
 ## 4. The reply
 
-`reply`: what the bot says back, in Ukrainian, as `voice/volodymyr.md` describes his
-manner: short (1-2 sentences), warm, a light ironic smile, no bowing and no praise
+`reply`: what the bot says back, in Ukrainian, in his manner (the block "How Volodymyr speaks" (his own words from his brain, given with this prompt)): short (1-2 sentences), warm, a light ironic smile, no bowing and no praise
 words, never anything that would make him blush. Do not repeat his story back and do not
 promise dates: the factory adds the queue place and release date itself. For `unsure`,
 `reply` is empty and the question goes to `question`. For `edit` and `approve`, `reply` is

@@ -9,9 +9,10 @@ Three loops in one process, so there is one writer of `factory/*.yaml` and no lo
 - clock (thread): ticks every 15 minutes and right after the laptop wakes up, and queues a
   `tick` job; deadline handlers are registered by the tasks that need them (T30-T33).
 
-Every text he sends is first saved verbatim to `voice/inbox/`, so nothing he tells the bot
-is lost; then the intake job (T27) sorts it and the file is removed. If sorting fails, the
-file stays for the next Claude session.
+Every text he sends is first saved verbatim to `work/factory/inbox/` (local, never
+committed: the repo is public), so nothing he tells the bot is lost; then the intake job
+(T27) sorts it and the file is removed. If sorting fails, the file stays for the next Claude
+session.
 
 A voice note (T28, ADR 010) is downloaded to `work/factory/voice/` (never committed),
 transcribed by local whisper, shown back ("Почув так: ...") and then handled like a text.
@@ -26,8 +27,9 @@ brain may still call it an edit or an approval. The clock accepts in silence at 
 Production (T32): the clock builds an accepted slot, sends the DE reel and hands it off to
 postpilot; "стоп" (typed or spoken) before the release stops it, no brain.
 
-His style (T35): every text and transcript also goes to the day log; from 07:00 the clock
-adds the new phrases of finished days to `voice/volodymyr.md`.
+His words (brain T11): every text and transcript is also handed to his brain
+(`handover`), which saves his words and confirms them in its own chat. The factory keeps no
+speech base of its own.
 """
 
 from __future__ import annotations
@@ -45,19 +47,19 @@ from pathlib import Path
 from .brain import Brain, BrainAuthError, BrainError
 from .calendar import BERLIN
 from .gitsync import GitSync
+from .handover import Handover
 from .intake import Intake
 from .production import Production, is_stop
 from .queuechat import QueueChat, View, is_show
 from .review import NOTHING_OPEN, Review, is_approve
 from .script import Scripts
-from .style import Style
 from .telegram import Telegram, TelegramError, Update
 from .transcribe import TranscribeError, Transcriber, Whisper
 
 log = logging.getLogger("beekeeper.factory")
 
 WORK_DIR = Path("work/factory")
-INBOX = Path("voice/inbox")
+INBOX = WORK_DIR / "inbox"
 AUDIO = WORK_DIR / "voice"
 TICK_EVERY = 15 * 60  # seconds
 CLOCK_STEP = 30  # seconds between wall-clock checks; a wake-up is noticed within this
@@ -71,7 +73,8 @@ COMMANDS = (("queue", "Черга ідей"), ("start", "Що вміє фабр�
 SAVED = "Записав дослівно. Розберу в біблію на найближчому сеансі."
 TAKEN = "Записав, розбираю."
 NOT_SORTED = (
-    "Не зміг розібрати: {error}. Повідомлення лежить дослівно в voice/inbox/, нічого не пропало."
+    "Не зміг розібрати: {error}. Повідомлення лежить дослівно в work/factory/inbox/, "
+    "нічого не пропало."
 )
 SAVED_VOICE = "Голосове зберіг. Розшифрую на найближчому сеансі."
 LISTENING = "Слухаю..."
@@ -120,10 +123,10 @@ class Factory:
         queue_chat: QueueChat | None = None,
         review: Review | None = None,
         production: Production | None = None,
-        style: Style | None = None,
+        handover: Handover | None = None,
     ) -> None:
         self.bot = bot
-        self.style = style
+        self.handover = handover
         self.review = review
         self.production = production
         self.queue_chat = queue_chat
@@ -143,8 +146,8 @@ class Factory:
     def handle(self, update: Update) -> None:
         """Quick work only: anything slow goes to the worker as a job."""
         log.info("update %s: %s", update.update_id, update.kind)
-        if update.kind == "text" and self.style:
-            self.learn_from(update.text)
+        if update.kind == "text" and self.handover:
+            self.handover.give(update.text, self.clock(), update.update_id)
         if update.kind == "text" and update.text.strip().split("@")[0] == "/start":
             self.bot.send_message(GREETING)
         elif update.kind == "text" and self.queue_chat and is_show(update.text):
@@ -176,14 +179,6 @@ class Factory:
             self.submit(Job(f"button {update.data}", lambda: self.press(update)))
         elif update.kind == "button":
             self.bot.answer_button(update.callback_id, "Ця кнопка ще не працює")
-
-    def learn_from(self, text: str, source: str = "text") -> None:
-        """His words to the day log (T35); a failed write never stops the message."""
-        assert self.style is not None
-        try:
-            self.style.record(text, self.clock(), source)
-        except OSError:
-            log.exception("could not write the day log")
 
     def save_text(self, body: str, uid: int, source: str = "Verbatim") -> Path:
         stamp = self.clock().strftime("%Y-%m-%d-%H%M")
@@ -267,7 +262,7 @@ class Factory:
 
     def save_voice(self, update: Update) -> Path:
         stamp = self.clock().strftime("%Y-%m-%d-%H%M")
-        path = self.root / INBOX / f"{stamp}-telegram-{update.update_id}.ogg"
+        path = self.root / AUDIO / f"{stamp}-telegram-{update.update_id}.ogg"
         self.bot.download(update.file_id, path)
         log.info("saved voice note to %s", path)
         self.bot.send_message(SAVED_VOICE)
@@ -288,8 +283,10 @@ class Factory:
             return
         body = f"{heard}\n\n{update.text.strip()}" if update.text.strip() else heard
         self.bot.send_message(HEARD.format(text=body))
-        if self.style:
-            self.learn_from(body, source="voice")
+        if self.handover:
+            self.handover.give(heard, self.clock(), update.update_id, how="voice")
+            if update.text.strip():
+                self.handover.give(update.text, self.clock(), update.update_id)
         path = self.save_text(body, update.update_id, source=f"Whisper transcript of {audio.name}")
         if self.intake:
             self.take_in(body, update.update_id, path, update.reply_to)
@@ -409,7 +406,6 @@ def main() -> int:
     git = GitSync(root)
     with Telegram(config) as bot:
         review = Review(Brain(root), send=bot.send_message, root=root, git=git)
-        style = Style(Brain(root), send=bot.send_message, root=root, git=git)
         factory = Factory(
             bot,
             root=root,
@@ -417,7 +413,7 @@ def main() -> int:
             transcriber=Whisper(),
             queue_chat=QueueChat(root, git),
             review=review,
-            style=style,
+            handover=Handover(),
         )
         production = Production(bot.send_video, alert=factory.alert, root=root, git=git)
         factory.production = production
@@ -428,7 +424,7 @@ def main() -> int:
         scripts = Scripts(
             Brain(root), send=bot.send_message, alert=factory.alert, root=root, git=git
         )
-        handlers = [git.retry, scripts.tick, review.tick, production.tick, style.tick]
+        handlers = [git.retry, scripts.tick, review.tick, production.tick]
         factory.tick_handlers += handlers
         signal.signal(signal.SIGTERM, factory.stop)
         signal.signal(signal.SIGINT, factory.stop)

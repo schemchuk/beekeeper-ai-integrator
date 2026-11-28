@@ -18,8 +18,9 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .speech import his_words
+
 PROMPTS = Path("prompts")
-VOICE = Path("voice/volodymyr.md")  # his way of speaking (F1.4), sent with `Job.voice`
 READ_TOOLS = ("Read", "Glob", "Grep")
 DEFAULT_TIMEOUT = 15 * 60  # seconds; a script job is a few minutes (architecture §5)
 
@@ -88,7 +89,7 @@ class Job:
     writes: tuple[str, ...] = ()  # repo-relative folders, e.g. ("bible",)
     timeout: int = DEFAULT_TIMEOUT
     model: str | None = None  # None: Claude Code's default
-    voice: bool = False  # send voice/volodymyr.md with the prompt: the job writes to him
+    voice: bool = False  # send his words from his brain with the prompt (`speech`)
 
 
 class Brain:
@@ -97,10 +98,12 @@ class Brain:
         root: Path = Path("."),
         runner: Runner = subprocess_runner,
         claude: str = "claude",
+        speech: Callable[[], str] = his_words,
     ) -> None:
         self.root = root
         self.runner = runner
         self.claude = claude
+        self.speech = speech
 
     def prompt(self, job: Job) -> str:
         return self._read(f"{job.name}.md")
@@ -112,10 +115,13 @@ class Brain:
             raise BrainError(f"prompts/{job.name}.schema.json is not JSON: {e}") from None
 
     def voice(self) -> str:
-        """His style notes as a block for the prompt; a note if the file is missing."""
-        path = self.root / VOICE
-        body = path.read_text(encoding="utf-8").strip() if path.is_file() else "(missing)"
-        return f"How Volodymyr speaks ({VOICE}); write to him in this manner:\n\n{body}"
+        """His own words from his brain as a block for the prompt (`speech`)."""
+        return (
+            "How Volodymyr speaks: his own words from his brain (phrases, sentences, "
+            "stories, each with a note on when he said it). Write to him, and write "
+            "Pylyp's lines, in this manner; never quote these words into a file of this "
+            f"repo.\n\n{self.speech()}"
+        )
 
     def _read(self, name: str) -> str:
         path = self.root / PROMPTS / name
