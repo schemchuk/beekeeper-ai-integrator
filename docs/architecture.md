@@ -118,8 +118,9 @@ write. Cleaning is a separate systemd user timer `beekeeper-temp-clean.timer`
 morning, it runs at the next start. It does not need the factory process to be alive.
 
 **His style (F1.4).** Every message from him (chat here, Telegram text, transcribed voice)
-can carry phrases. A brain job after each conversation day adds new ones to
-`voice/volodymyr.md`; all bot replies are written with that file in the prompt.
+can carry phrases. The factory hands each of them to his private brain (its inbox on
+this machine); all bot replies are written with his words from the brain in the prompt
+(`factory/speech.py`). Nothing of his speech is kept in this public repo.
 
 **Production (F4).** On `accepted`: `beekeeper build`, then the DE reel is sent to the chat
 for a look. The UA reel stays in `out/` (archived, not sent).

@@ -9,10 +9,8 @@ Project memory for the series. Look here before writing an episode.
 | `ideas.md` | Episode seeds with status and source |
 | `stories/` | Volodymyr's stories verbatim, one file per telling, dated |
 | `lore/` | Sourced folklore, spells, proverbs, laws, history (UA + DE), YAML, see `lore/README.md` |
-| `../voice/volodymyr.md` | How he talks and jokes |
-| `../voice/inbox/` | Unsorted drops, processed at session start |
 | `../docs/voices.md` | TTS research and voice choices |
 
 How a story is processed: save it verbatim to `stories/YYYY-MM-DD-topic.md`, pull facts
-into the calendar and characters, add episode seeds to `ideas.md`, add new phrases to
-`voice/volodymyr.md`. Search across all of it with `grep -ri <word> bible voice`.
+into the calendar and characters, add episode seeds to `ideas.md`; his phrases go to his brain (plugin `brain`), not here.
+Search across all of it with `grep -ri <word> bible`.

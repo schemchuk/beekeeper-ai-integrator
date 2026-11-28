@@ -9,7 +9,7 @@ your last attempt with the problems `beekeeper validate` found.
 - The Ukrainian follows his words. When he dictates a line in his own words, take it word
   for word (only fix obvious mishearings of the dictation). When he describes a change
   ("зроби фінал смішнішим", "Сірий має бути сердитіший"), write it yourself in the manner
-  of `voice/volodymyr.md`.
+  of the block "How Volodymyr speaks" (his own words from his brain, given with this prompt).
 - The German follows the new Ukrainian: adapt it again, do not translate word for word, so
   the joke works for a German. Change only the German lines whose Ukrainian or meaning
   changed; leave every other German line exactly as it is, character for character (the
@@ -21,12 +21,12 @@ your last attempt with the problems `beekeeper validate` found.
   `who` values from `characters/cast.yaml`.
 - Nothing may make Volodymyr blush; Pylyp offers, never begs; the biography stays implied.
 
-Read `prompts/script.md`, `voice/volodymyr.md` and `characters/cast.yaml` if you need the
+Read `prompts/script.md` and `characters/cast.yaml` if you need the
 rules again. Do not write files.
 
 ## 2. The answer
 
 - `yaml`: the whole new `episode.yaml`. The factory writes it and runs `beekeeper validate`.
 - `reply`: one short Ukrainian sentence for him on what you changed, in his manner
-  (`voice/volodymyr.md`): warm, a light ironic smile, no bowing, no praise words.
+  (the block "How Volodymyr speaks"): warm, a light ironic smile, no bowing, no praise words.
 - `commit`: a short English summary for the git log, e.g. `script edit: 004 a sharper end`.

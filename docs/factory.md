@@ -43,7 +43,8 @@ systemctl --user disable --now beekeeper-factory   # switch it off
 ## What it does now
 
 - `/start` -> a greeting.
-- Any text -> saved verbatim to `voice/inbox/` first ("Записав, розбираю."), then the
+- Any text -> handed to his brain (`factory/handover.py`, below) and saved verbatim to
+  `work/factory/inbox/` (local, never committed) first ("Записав, розбираю."), then the
   intake brain job (T27, `prompts/intake.md`) decides: story, command, both, or unsure.
   - story: the factory writes it word for word to `bible/stories/<date>-telegram-<id>.md`,
     the brain adds the seed to `bible/ideas.md` (and new facts to the calendar or
@@ -52,8 +53,8 @@ systemctl --user disable --now beekeeper-factory   # switch it off
   - command: show the queue, put an idea first, up, to a place, rename, delete;
   - unsure: one short question; his next message is read together with the first.
   Then the inbox file is removed and the factory commits `content: ...` (only `bible/` and
-  `factory/`) and pushes. If sorting fails, the message stays in `voice/inbox/` for the
-  next Claude session.
+  `factory/`) and pushes. If sorting fails, the message stays in `work/factory/inbox/` for
+  the next Claude session.
 - Voice notes (T28, ADR 010) -> "Слухаю..." at once; the worker downloads the note to
   `work/factory/voice/` (local, never committed), local whisper (`medium`, `uk`, CPU)
   transcribes it, the bot shows "Почув так: ..." and then handles the text like a typed
@@ -100,13 +101,13 @@ systemctl --user disable --now beekeeper-factory   # switch it off
 - "Стоп" (also `stop`, `/stop`, "зупини"; typed or spoken, no brain) before the release
   stops the next slot on its way out (`sent` to `handed_off`): an existing release is
   deleted with its tag, the slot is `stopped`, the idea goes back to the head of the queue.
-- His style (T35, `factory/style.py`, `prompts/style.md`): every text and transcribed voice
-  note is appended to the day log `work/factory/said/<date>.md` (local, never committed).
-  From 07:00 Berlin the clock gives each finished day to the `style` brain job; only quotes
-  found word for word in that day and not yet in `voice/volodymyr.md` are appended there
-  (section "From Telegram"), committed, and listed to him ("Записав у твій словничок").
-  A failed job keeps the log for the next tick. The intake, script and edit jobs get
-  `voice/volodymyr.md` in the prompt.
+- His words go to his brain (replaces T35's `style` job and `voice/volodymyr.md`): every
+  text and transcribed voice note becomes one JSON file in the brain's inbox,
+  `~/.local/share/brain/work/inbox/` (`BRAIN_INBOX` overrides it). The brain bot finds his
+  words there, saves them and confirms "записав: …" in its own chat. If the brain is down,
+  the files wait; the factory goes on. Nothing of his speech is committed here.
+- The intake, script and edit jobs get his own words read from the brain's entries at run
+  time (`factory/speech.py`, `BRAIN_DATA` overrides `~/.local/share/brain`).
 - The Telegram offset is kept in `work/factory/offset` (local), so a restart does not
   answer old messages again.
 

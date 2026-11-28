@@ -41,7 +41,7 @@ Each project does its own job. postpilot publishes under R1-R4, which it has shi
 - F1.3 A message that is a story becomes a queue item; a command ("move", "delete", "show")
   acts on the queue. When unsure, the bot asks one short question.
 - F1.4 The bot learns his way of speaking from every channel: this chat, Telegram text and
-  Telegram voice notes. New phrases and images go to `voice/volodymyr.md`, and the bot
+  Telegram voice notes. New phrases and images go to his private brain (not this repo), and the bot
   answers in his style (Ukrainian, short, with his images). He uses Telegram on the laptop
   and on the phone; nothing depends on which one.
 
