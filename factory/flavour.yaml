@@ -1,0 +1,10 @@
+# Flavoured lines in heroes' lines (brain T17, settled with Volodymyr 2026-11-29).
+# A flavoured line is a saying, a turn, a joke or лайка; plain lines do not count.
+# Each one is marked `flavour: his` or `flavour: folk:<id>` in episode.yaml and checked
+# by `src/beekeeper/factory/flavour.py` after every script and edit. Мат is never allowed.
+# Review these numbers with him after three episodes.
+hero: pylyp      # the hero who speaks for him
+hero_his: 0.6    # his hero: 60% his words, 40% the folk library
+others_his: 0.3  # other heroes: 30% his words, 70% the folk library
+slack: 1         # a share may miss its target by one line: a script is short
+edge_max: 2      # лайка on the edge of a foul (rude: edge) per episode

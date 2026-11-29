@@ -23,6 +23,14 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="check an episode.yaml (or its folder)")
     validate.add_argument("episode", type=Path)
     validate.add_argument("--cast", type=Path, default=DEFAULT_CAST)
+    flavour = sub.add_parser(
+        "flavour", help="check the flavoured lines: shares, мат, quoted (brain T17)"
+    )
+    flavour.add_argument("episode", type=Path)
+    flavour.add_argument("--cast", type=Path, default=DEFAULT_CAST)
+    flavour.add_argument(
+        "--require", action="store_true", help="a new script: both marks (his, folk) present"
+    )
     voices = sub.add_parser("voices", help="voice every spoken line (cached per line)")
     voices.add_argument("episode", type=Path)
     voices.add_argument("--cast", type=Path, default=DEFAULT_CAST)
@@ -275,6 +283,26 @@ def cmd_validate(episode: Path, cast: Path) -> int:
     return 0
 
 
+def cmd_flavour(episode: Path, cast: Path, require: bool) -> int:
+    from beekeeper.factory import flavour
+
+    try:
+        ep = load_episode(episode, load_cast(cast))
+    except EpisodeError as e:
+        for problem in e.problems:
+            print(problem, file=sys.stderr)
+        return 1
+    rules = flavour.load_rules()
+    found = flavour.check(ep, flavour.load_folk(), rules, require=require)
+    for problem in found:
+        print(problem, file=sys.stderr)
+    if found:
+        print(f"{len(found)} problem(s)", file=sys.stderr)
+        return 1
+    print(f"ok: {ep.id} {ep.slug}, {flavour.summary(ep, rules)}")
+    return 0
+
+
 def cmd_temp_clean(folder: Path | None, dry_run: bool) -> int:
     from beekeeper.tempclean import TEMP, clean
 
@@ -292,6 +320,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "validate":
         return cmd_validate(args.episode, args.cast)
+    if args.command == "flavour":
+        return cmd_flavour(args.episode, args.cast, args.require)
     if args.command == "voices":
         return cmd_voices(args.episode, args.cast, args.lang, args.out)
     if args.command == "timing":

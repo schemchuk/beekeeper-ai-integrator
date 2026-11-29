@@ -30,6 +30,7 @@ from beekeeper.episode import Episode, EpisodeError, load_cast, load_episode
 from beekeeper.post import post_text
 from beekeeper.sfx import LIBRARY
 
+from . import flavour as flavours
 from .brain import Brain, BrainAuthError, BrainError, Job
 from .calendar import deadlines
 from .gitsync import CONTENT, GitSync
@@ -41,7 +42,7 @@ from .store import read_yaml, write_yaml
 
 log = logging.getLogger("beekeeper.factory.script")
 
-JOB = Job("script", timeout=15 * 60, voice=True)
+JOB = Job("script", timeout=15 * 60, voice=True, folk=True)
 TRIES = 3  # brain tries per round
 ROUNDS = 3  # rounds per slot, one per clock tick
 EPISODES = Path("episodes")
@@ -94,13 +95,33 @@ def next_number(root: Path, slots: Slots) -> str:
     return f"{max(used) + 1:03d}"
 
 
-def problems(path: Path, number: str, slug: str, release: datetime, cast: set[str]) -> list[str]:
-    """What `beekeeper validate` says, plus what the factory and the renderer need."""
+Flavour = Callable[[Episode], list[str]]
+
+
+def flavour_check(root: Path, require: bool) -> Flavour:
+    """The flavour rules (brain T17) with the brain's folk library on this machine."""
+
+    def run(episode: Episode) -> list[str]:
+        rules = flavours.load_rules(root / flavours.CONFIG)
+        return flavours.check(episode, flavours.load_folk(), rules, require=require)
+
+    return run
+
+
+def problems(
+    path: Path,
+    number: str,
+    slug: str,
+    release: datetime,
+    cast: set[str],
+    flavour: Flavour | None = None,
+) -> list[str]:
+    """What `beekeeper validate` says, plus what the factory, the renderer and `flavour` need."""
     try:
         episode = load_episode(path, cast)
     except EpisodeError as e:
         return list(e.problems)
-    found = []
+    found = list(flavour(episode)) if flavour else []
     if episode.id != number:
         found.append(f"id must be {number!r}, got {episode.id!r}")
     if episode.slug != slug:
@@ -219,6 +240,7 @@ class Scripts:
         root: Path = Path("."),
         git: GitSync | None = None,
         temp: Path = TEMP,
+        flavour: Flavour | None = None,
     ) -> None:
         self.brain = brain
         self.send = send
@@ -226,6 +248,7 @@ class Scripts:
         self.root = root
         self.git = git or GitSync(root)
         self.temp = temp
+        self.flavour = flavour or flavour_check(root, require=True)  # a new script: both marks
 
     def tick(self, now: datetime) -> None:
         self.write_due(now)
@@ -312,7 +335,7 @@ class Scripts:
                 continue
             target.mkdir(parents=True)
             (target / "episode.yaml").write_text(text.rstrip() + "\n", encoding="utf-8")
-            found = problems(target / "episode.yaml", number, slug, release, cast)
+            found = problems(target / "episode.yaml", number, slug, release, cast, self.flavour)
             if not found:
                 return folder, answer["commit"].strip()
             log.warning("script try %s: %s problem(s)", attempt, len(found))

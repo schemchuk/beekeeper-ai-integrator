@@ -109,6 +109,14 @@ systemctl --user disable --now beekeeper-factory   # switch it off
   the files wait; the factory goes on. Nothing of his speech is committed here.
 - The intake, script and edit jobs get his own words read from the brain's entries at run
   time (`factory/speech.py`, `BRAIN_DATA` overrides `~/.local/share/brain`).
+- Flavoured lines (brain T17, ADR 012, `factory/flavour.py`): the script and edit jobs
+  also get the brain's folk library (`folk/` of the data clone: free items with ids, мат
+  left out, `rights: quoted` items as manner samples without ids). Each flavoured spoken
+  line carries `flavour: his` or `flavour: "folk:<id>"`; after every script and edit the
+  factory checks the shares (`factory/flavour.yaml`: Pylyp 60% his / 40% library, other
+  heroes 30/70, ±1 line), at most 2 `edge` lines, no мат (by mark and by text), no quoted
+  item verbatim, and for a new script both marks present. A broken rule goes back to the
+  brain like any other problem. By hand: `uv run beekeeper flavour episodes/<episode>`.
 - The Telegram offset is kept in `work/factory/offset` (local), so a restart does not
   answer old messages again.
 

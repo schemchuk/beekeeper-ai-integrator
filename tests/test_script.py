@@ -162,6 +162,16 @@ def test_a_broken_script_goes_back_with_its_problems(root):
     assert (root / "episodes/004-vovchyi-dub").is_dir()
 
 
+@pytest.mark.real_flavour
+def test_a_script_without_flavour_marks_goes_back(root):
+    scripts, brain, _, _, alerts = make(root, answer(), answer(), answer())
+    scripts.tick(NIGHT)
+    assert len(brain.tasks) == 3  # the old episode has no marks: never passes
+    assert "flavour: no line marked 'his'" in brain.tasks[1]
+    assert "flavour: no line marked 'folk:<id>'" in brain.tasks[1]
+    assert alerts and not (root / "episodes/004-vovchyi-dub").exists()
+
+
 def test_wrong_release_and_id_are_problems(root):
     wrong = episode_yaml(number="009", release=datetime(2026, 12, 3, 8, 0, tzinfo=BERLIN))
     scripts, brain, *_ = make(root, answer(text=wrong), answer())
