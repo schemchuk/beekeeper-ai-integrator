@@ -13,6 +13,8 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
 - How Pylyp talks: the block "How Volodymyr speaks" given with this prompt (his own words
   from his brain; Pylyp is Volodymyr by implication only). Never copy those words into a
   file; they may shape the lines, not be pasted whole.
+- The folk library: the block "Folk library from his brain" given with this prompt
+  (sayings, jokes, folk words with ids; §2a says how to use it).
 - The two latest `episodes/*/episode.yaml`: copy their structure and their level of detail.
 - `characters/cast.yaml`: the only valid `who` values.
 
@@ -43,6 +45,28 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
   `release` (the given date-time, quoted), `title` (ua, de), `seed` (one line: which idea
   and source), `cover`, `post`, `scenes`, `lines`, `end_card`. A comment header like the
   older episodes have is welcome.
+
+## 2a. Flavoured lines: his words and the folk library
+
+A flavoured line is a saying, a turn of phrase, a joke or лайка; a plain line is not.
+Mark every flavoured spoken line with its one source in `flavour`:
+
+- `flavour: his`: built on his own words (the block "How Volodymyr speaks"). His words
+  come first: Pylyp is built on them, the other heroes take his tone; if his words have
+  something for the theme, use it. Shape them into the line, never paste them whole.
+- `flavour: "folk:<id>"`: built on one item of the folk library (the id from the block).
+  The library is second: for the other heroes (Сірий, Медунко, Колючка, Бзинька speak
+  like a дід, a баба, a сусід, a кум), for themes his words have nothing for, and for
+  лайка on the edge of a foul (items with `edge`). A public-domain item may go in word
+  for word.
+- One source per line: never stitch his phrase and a library saying into one line.
+- Shares on flavoured lines only (`factory/flavour.yaml`): Pylyp about 60% his / 40%
+  library, the other heroes about 30% his / 70% library (a share may miss by one line).
+  At most two `edge` lines per episode. Never мат.
+- The "Samples of manner only" items never go into the script, not even in part: learn
+  their manner. They have no id and are never marked.
+- A new script needs both marks: at least one `his` line and one `folk:<id>` line.
+  The German line keeps the same `flavour` and adapts the saying for a German ear.
 
 ## 3. The answer
 

@@ -23,7 +23,10 @@ TOP_KEYS = {
     "cover",
     "post",
 }
-LINE_KEYS = {"who", "ua", "de", "shot", "onscreen", "sfx", "action", "note", "pause"}
+LINE_KEYS = {"who", "ua", "de", "shot", "onscreen", "sfx", "action", "note", "pause", "flavour"}
+# A flavoured line (a saying, a turn, a joke, лайка) names its one source: his words from his
+# brain or one item of the brain's folk library (brain T17, `factory/flavour.py`).
+FLAVOUR = re.compile(r"^(?:his|folk:[0-9A-HJKMNP-TV-Z]{26})$")
 SHOT_KEYS = {"scene", "camera", "action", "at", "eyes"}
 EYES = {"open", "closed"}  # shot.eyes: everyone on screen (closed = asleep)
 
@@ -63,6 +66,7 @@ class Line:
     sfx: str | None = None
     action: str | None = None
     pause: float = 0.0
+    flavour: str | None = None  # "his" or "folk:<id>"; None for a plain line
 
 
 @dataclass(frozen=True)
@@ -283,6 +287,12 @@ class _Checker:
         for key in ("sfx", "action", "note"):
             if key in raw and not isinstance(raw[key], str):
                 self.err(raw, f"{where}.{key}", "must be text")
+        flavour = raw.get("flavour")
+        if flavour is not None:
+            if who is None:
+                self.err(raw, f"{where}.flavour", "only a spoken line has a flavour")
+            elif not isinstance(flavour, str) or not FLAVOUR.match(flavour):
+                self.err(raw, f"{where}.flavour", "must be 'his' or 'folk:<id>' (one source)")
 
         return Line(
             who=who,
@@ -292,6 +302,7 @@ class _Checker:
             sfx=raw.get("sfx"),
             action=raw.get("action"),
             pause=float(pause),
+            flavour=flavour if isinstance(flavour, str) else None,
         )
 
     def onscreen(self, where: str, value: object, parent: object) -> dict[str, list[str]]:

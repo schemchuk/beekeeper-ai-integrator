@@ -18,6 +18,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
+from .flavour import folk_block
 from .speech import his_words
 
 PROMPTS = Path("prompts")
@@ -90,6 +91,7 @@ class Job:
     timeout: int = DEFAULT_TIMEOUT
     model: str | None = None  # None: Claude Code's default
     voice: bool = False  # send his words from his brain with the prompt (`speech`)
+    folk: bool = False  # send the brain's folk library with the prompt (`flavour`, T17)
 
 
 class Brain:
@@ -99,11 +101,13 @@ class Brain:
         runner: Runner = subprocess_runner,
         claude: str = "claude",
         speech: Callable[[], str] = his_words,
+        folk: Callable[[], str] = folk_block,
     ) -> None:
         self.root = root
         self.runner = runner
         self.claude = claude
         self.speech = speech
+        self.folk = folk
 
     def prompt(self, job: Job) -> str:
         return self._read(f"{job.name}.md")
@@ -165,6 +169,8 @@ class Brain:
         stdin = f"{self.prompt(job).rstrip()}\n\n---\n\n"
         if job.voice:
             stdin += f"{self.voice()}\n\n---\n\n"
+        if job.folk:
+            stdin += f"{self.folk()}\n\n---\n\n"
         stdin += f"{task.strip()}\n"
         run = self.runner(self.args(job, schema), stdin, self.root, job.timeout)
         answer = parse_result(run, job.name)

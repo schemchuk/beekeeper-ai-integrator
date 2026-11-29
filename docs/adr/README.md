@@ -15,3 +15,4 @@ One file per decision. Status: PROPOSED until Volodymyr accepts it, then ACCEPTE
 | [009](009-handoff-by-github-release.md) | Handoff by GitHub release + `factory-intake` | SUPERSEDED by 011 |
 | [010](010-voice-notes-whisper.md) | Voice notes transcribed locally with whisper | ACCEPTED |
 | [011](011-handoff-release-contract-v2.md) | Handoff by postpilot release contract v2 | ACCEPTED |
+| [012](012-flavoured-lines.md) | Flavoured lines: his words and the folk library (brain T17) | ACCEPTED |

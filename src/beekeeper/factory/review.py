@@ -29,12 +29,24 @@ from .brain import Brain, BrainAuthError, BrainError, Job
 from .calendar import deadlines
 from .gitsync import GitSync
 from .intake import ENGLISH_DAYS, when
-from .script import CAST, EPISODES, PATHS, TEMP, TRIES, message, problems, script_lines, to_temp
+from .script import (
+    CAST,
+    EPISODES,
+    PATHS,
+    TEMP,
+    TRIES,
+    Flavour,
+    flavour_check,
+    message,
+    problems,
+    script_lines,
+    to_temp,
+)
 from .slots import SLOTS_FILE, Slot, State, load_slots, save_slots
 
 log = logging.getLogger("beekeeper.factory.review")
 
-JOB = Job("edit", timeout=10 * 60, voice=True)
+JOB = Job("edit", timeout=10 * 60, voice=True, folk=True)
 APPROVE_WORDS = {
     "погоджую",
     "погоджено",
@@ -111,12 +123,15 @@ class Review:
         root: Path = Path("."),
         git: GitSync | None = None,
         temp: Path = TEMP,
+        flavour: Flavour | None = None,
     ) -> None:
         self.brain = brain
         self.send = send
         self.root = root
         self.git = git or GitSync(root)
         self.temp = temp
+        # an edit keeps the rules, but his dictated lines may stay plain: marks not required
+        self.flavour = flavour or flavour_check(root, require=False)
 
     # --- which slot -------------------------------------------------------------------
 
@@ -232,7 +247,7 @@ class Review:
                 continue
             text = answer["yaml"]
             path.write_text(text.rstrip() + "\n", encoding="utf-8")
-            found = problems(path, number, slug, slot.release, cast)
+            found = problems(path, number, slug, slot.release, cast, self.flavour)
             if not found:
                 break
             log.warning("edit try %s: %s problem(s)", attempt, len(found))

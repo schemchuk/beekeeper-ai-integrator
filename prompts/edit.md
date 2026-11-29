@@ -20,6 +20,10 @@ your last attempt with the problems `beekeeper validate` found.
   `hut` and `den` scenes, the known cameras and `sfx` (`keyboard`, `phone-buzz`), and the
   `who` values from `characters/cast.yaml`.
 - Nothing may make Volodymyr blush; Pylyp offers, never begs; the biography stays implied.
+- Flavoured lines keep their `flavour` mark (`his` or `"folk:<id>"`, `prompts/script.md`
+  §2a). A line he dictates is `his` if it is flavoured, else plain (no mark). A new
+  flavoured line you write gets its mark by the same rules: the shares, at most two `edge`
+  lines, never мат, the "Samples of manner only" items never in the script.
 
 Read `prompts/script.md` and `characters/cast.yaml` if you need the
 rules again. Do not write files.
