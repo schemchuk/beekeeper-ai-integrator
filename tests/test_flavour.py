@@ -8,7 +8,7 @@ import yaml
 from beekeeper.cli import main
 from beekeeper.episode import EpisodeError, load_cast, load_episode
 from beekeeper.factory.brain import Brain, Job, Run
-from beekeeper.factory.flavour import CONFIG, Rules, check, folk_block, load_folk, load_rules
+from beekeeper.factory.flavour import CONFIG, DEFAULTS, check, folk_block, load_folk, load_rules
 
 REPO = Path(__file__).resolve().parent.parent
 CAST = load_cast(REPO / "characters/cast.yaml")
@@ -28,6 +28,7 @@ def item(root: Path, kind: str, id: str, text: str, rude="none", rights="public-
     folder = root / "folk" / kind
     folder.mkdir(parents=True, exist_ok=True)
     head = {"id": id, "kind": kind, "text": text, "rude": rude, "rights": rights}
+    head |= {"source": {"title": "test"}, "tags": []}
     body = "---\n" + yaml.safe_dump(head, allow_unicode=True) + "---\n"
     (folder / f"{id}.md").write_text(body, encoding="utf-8")
 
@@ -136,8 +137,8 @@ def test_the_mark_is_one_source_of_a_spoken_line(tmp_path):
 
 
 def test_rules_live_in_config(tmp_path):
-    assert load_rules(REPO / CONFIG) == Rules()
-    assert load_rules(tmp_path / "missing.yaml") == Rules()
+    assert load_rules(REPO / CONFIG) == DEFAULTS
+    assert load_rules(tmp_path / "missing.yaml") == DEFAULTS
     bad = tmp_path / "bad.yaml"
     bad.write_text("hero_his: 0.6\nshare: 1\n")
     with pytest.raises(ValueError, match="unknown keys"):
@@ -145,13 +146,13 @@ def test_rules_live_in_config(tmp_path):
 
 
 def test_the_prompt_block_has_no_mat_and_quoted_only_as_manner(data):
-    block = folk_block(data)
+    block = folk_block("Пилип і кум", data)
     assert f"- {SAYING} | saying | none | Як лисому гребінь" in block
     assert f"- {EDGE1} | word | edge | Срака мерзне" in block
     assert "Мат для довідки" not in block and MAT not in block
     manner = block.split("Samples of manner only")[1]
     assert f"«{QUOTE}»" in manner and QUOTED not in block
-    assert "not on this machine" in folk_block(data / "nothing")
+    assert "not on this machine" in folk_block("", data / "nothing")
 
 
 def test_folk_jobs_get_the_library_with_the_prompt(tmp_path):
@@ -164,10 +165,12 @@ def test_folk_jobs_get_the_library_with_the_prompt(tmp_path):
         seen.append(stdin)
         return Run(0, '{"subtype": "success", "structured_output": {}}', "")
 
-    brain = Brain(tmp_path, runner=runner, speech=lambda: "HIS", folk=lambda: "FOLK")
+    brain = Brain(
+        tmp_path, runner=runner, speech=lambda: "HIS", folk=lambda task: f"FOLK for {task}"
+    )
     brain.ask(Job("x", voice=True, folk=True), "task")
     brain.ask(Job("x"), "task")
-    assert "HIS" in seen[0] and "FOLK" in seen[0]
+    assert "HIS" in seen[0] and "FOLK for task" in seen[0]
     assert seen[0].index("HIS") < seen[0].index("FOLK") < seen[0].index("task")
     assert "FOLK" not in seen[1]
 
@@ -181,3 +184,10 @@ def test_cli_flavour(tmp_path, data, monkeypatch, capsys):
     episode(tmp_path, {**GOOD, 4: f"folk:{MAT}"})
     assert main(["flavour", path]) == 1
     assert "1 problem(s)" in capsys.readouterr().err
+
+
+def test_the_prompt_keeps_the_items_the_task_already_uses(data):
+    """The pick itself is tested in the brain (T18); here: the task is topic, seed and keep."""
+    block = folk_block(f"edit: line 3 is folk:{JOKE}", data)
+    assert block.splitlines()[1] == f"- {JOKE} | humour | none | Тю на тебе, куме"
+    assert folk_block("task one", data) == folk_block("task one", data)
