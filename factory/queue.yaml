@@ -1,6 +1,10 @@
-next_id: 3
+next_id: 4
 items:
 - id: 2
   title: Weniger Ballast, leichterer Wagen
   source: bible/stories/2026-11-28-telegram-810669369.md
   added: '2026-11-28T07:32:07.934171+01:00'
+- id: 3
+  title: Дуля з маком
+  source: bible/stories/2026-11-29-telegram-810669374.md
+  added: '2026-11-29T13:23:42.735874+01:00'
