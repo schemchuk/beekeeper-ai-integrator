@@ -100,8 +100,8 @@ reject one. In return postpilot keeps four rules for these reels:
 ## Development
 
 ```sh
-uv venv --python 3.11
-uv pip install -e ".[dev]"
+uv venv --python 3.12
+uv pip install -e ".[dev]"            # pulls `brain` (private repo): needs gh login or a token
 .venv/bin/beekeeper --help
 .venv/bin/ruff check . && .venv/bin/pytest -q
 (cd animation && npm ci)          # once, for the render step

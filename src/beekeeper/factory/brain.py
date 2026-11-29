@@ -101,7 +101,7 @@ class Brain:
         runner: Runner = subprocess_runner,
         claude: str = "claude",
         speech: Callable[[], str] = his_words,
-        folk: Callable[[], str] = folk_block,
+        folk: Callable[[str], str] = folk_block,
     ) -> None:
         self.root = root
         self.runner = runner
@@ -170,7 +170,7 @@ class Brain:
         if job.voice:
             stdin += f"{self.voice()}\n\n---\n\n"
         if job.folk:
-            stdin += f"{self.folk()}\n\n---\n\n"
+            stdin += f"{self.folk(task)}\n\n---\n\n"
         stdin += f"{task.strip()}\n"
         run = self.runner(self.args(job, schema), stdin, self.root, job.timeout)
         answer = parse_result(run, job.name)
