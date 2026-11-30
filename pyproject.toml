@@ -25,6 +25,7 @@ tts = [
     "soundfile",
     "holos-tts==0.4",
     "chatterbox-tts==0.1.7",
+    "setuptools<81",  # its watermarker (resemble-perth) imports pkg_resources, gone in 81+
     "ukrainian-word-stress @ git+https://github.com/patriotyk/ukrainian-word-stress@d5b37ea0abe9711930d9c3b0b13edec5a0675512",
     "ipa-uk @ git+https://github.com/patriotyk/ipa-uk@3faf05ec50fd4880965b6c76f8e479a4f82117f5",
 ]
