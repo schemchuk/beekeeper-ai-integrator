@@ -8,7 +8,8 @@ The factory is one process, `beekeeper factory`, run as a systemd **user** servi
 
 ```zsh
 cd ~/VS_Code_projects/beekeeper-ai-integrator
-uv pip install -e ".[dev]"            # puts .venv/bin/beekeeper in place
+uv pip install -e ".[dev,tts]"        # .venv/bin/beekeeper and the voices (torch, HolosTTS, Chatterbox)
+# never `uv sync`: it drops what pyproject.toml does not list; re-run this line instead
 mkdir -p ~/.config/systemd/user
 ln -sf "$PWD/deploy/beekeeper-factory.service" ~/.config/systemd/user/
 systemctl --user daemon-reload

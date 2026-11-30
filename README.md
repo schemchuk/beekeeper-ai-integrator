@@ -102,6 +102,7 @@ reject one. In return postpilot keeps four rules for these reels:
 ```sh
 uv venv --python 3.12
 uv pip install -e ".[dev]"            # pulls `brain` (private repo): needs gh login or a token
+uv pip install -e ".[dev,tts]"        # to build reels: the voices (torch, several GB)
 .venv/bin/beekeeper --help
 .venv/bin/ruff check . && .venv/bin/pytest -q
 (cd animation && npm ci)          # once, for the render step
