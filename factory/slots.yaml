@@ -13,3 +13,14 @@ slots:
     sent: '2026-11-28T07:11:27.101183+01:00'
   messages:
     script: 25
+- release: '2026-12-03T08:00:00+01:00'
+  state: scripted
+  idea:
+    id: 2
+    title: Weniger Ballast, leichterer Wagen
+    source: bible/stories/2026-11-28-telegram-810669369.md
+    added: '2026-11-28T07:32:07.934171+01:00'
+  episode: 005-kobyli-lehshe
+  times:
+    planned: '2026-11-30T02:07:11.092754+01:00'
+    scripted: '2026-11-30T02:07:11.092754+01:00'

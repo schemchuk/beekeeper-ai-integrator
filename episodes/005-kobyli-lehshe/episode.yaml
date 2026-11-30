@@ -1,0 +1,115 @@
+# Episode 005: Кобилі легше / Weniger Ballast, leichterer Wagen
+# Draft v1, 2026-11-30, from idea 14 (bible/ideas.md, story 2026-11-28-telegram-810669369).
+# Built on the folk proverb about the cart and the mare, shaped, not pasted: Pylyp's weekly
+# cart is loaded with routine (print, sign, scan, mail the same form), he takes one sack
+# off after another and the cart rolls by itself.
+# IT pain: the weekly paper form and copy-paste chores everyone keeps adding to the cart.
+# Season: early winter, evenings for repairs and tales; Isegrim visits, Bsinka reviews remotely.
+# Slot: Thursday 2026-12-03 08:00 Europe/Berlin. Waits for Volodymyr's edits.
+id: "005"
+slug: kobyli-lehshe
+season: winter
+target_length: 35-45 s
+release: "2026-12-03T08:00:00+01:00"
+title:
+  ua: "Кобилі легше"
+  de: "Weniger Ballast, leichterer Wagen"
+seed: "Idea 14 (bible/ideas.md): the cart loaded with routine, sack after sack goes off and the old mare pulls lighter; source bible/stories/2026-11-28-telegram-810669369.md"
+
+cover:
+  who: [pylyp, siryi]
+  monitor:
+    ua: "Роздрукуй. Підпиши. Відскануй.\nЩотижня."
+    de: "Ausdrucken. Unterschreiben. Einscannen.\nJede Woche."
+
+post:
+  hook:
+    ua: "Роздрукувати, підписати, відсканувати, надіслати. Щотижня той самий формуляр. А кобила у возі одна."
+    de: "Ausdrucken, unterschreiben, einscannen, mailen. Jede Woche dasselbe Formular. Und vor dem Wagen nur ein Pferd."
+  grain:
+    ua: "Випишіть усе, що повторюється щотижня, і поставте біля кожного пункту хвилини. Те, що бере дані з пошти чи таблиці й кладе їх у той самий формуляр, автоматизуйте першим: це найважчі мішки на возі."
+    de: "Schreiben Sie alles auf, was sich jede Woche wiederholt, und notieren Sie die Minuten dazu. Was Daten aus Mails oder Tabellen in immer dasselbe Formular trägt, automatisieren Sie zuerst: Das sind die schwersten Säcke auf dem Wagen."
+  question:
+    ua: "Який мішок ви б першим скинули зі свого воза?"
+    de: "Welchen Sack würden Sie als Erstes von Ihrem Wagen werfen?"
+  offer:
+    ua: "Формуляри, що повертаються щотижня? Напишіть мені, я подивлюсь."
+    de: "Formulare, die jede Woche wiederkommen? Schreiben Sie mir, ich schaue es mir an."
+  hashtags: [Automatisierung, Digitalisierung, Python, Mittelstand]
+
+# Shots are hints for the animation; the voice lines drive the timing.
+scenes:
+  hut: "Pylyp's hut on a winter evening, snow outside, a mended hive frame on the workbench, laptop with a weekly task board drawn as a loaded cart, a teapot with herbal tea and dried herbs on the table"
+
+lines:
+  - shot: {scene: hut, camera: monitor, at: hook}
+    onscreen:
+      ua: "Віз на тиждень: 37 мішків\nКобила: 1"
+      de: "Wagen diese Woche: 37 Säcke\nPferde: 1"
+    sfx: keyboard
+    action: "A task board drawn as a cart; sacks labelled Formular, Bericht, Copy-Paste keep dropping on top. Hook: works without sound."
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "looks at the screen with a cup of herbal tea, straight back, ironic smile"}
+    ua: "Куди кінь з копитом, туди й рак з клешнею: кожен докидає на віз свою папірку. А тягне одна кобила."
+    de: "Jeder hängt noch sein Säckchen dran: Chef, Buchhaltung, Personalabteilung. Und ziehen tut ein einziger Gaul."
+    flavour: "folk:01M8K467MAM5T5FEMPZAAHTECJ"
+    note: "DE drops the crayfish, keeps the picture of everybody piling on"
+
+  - who: siryi
+    shot: {scene: hut, camera: medium, action: "leans in at the door, snow on his postman cap, glances at the cart on the screen"}
+    ua: "Добрий вечір. Начальство як той кіт: заліз на сало та й кричить «Мало!»"
+    de: "Guten Abend. Die Chefetage ist wie die Katze auf dem Speck: sitzt obendrauf und ruft „Mehr!“"
+    flavour: "folk:01M8K467M0TEXTT5TX7789NMXS"
+    note: "A type, never a recognisable person"
+
+  - who: pylyp
+    shot: {scene: hut, camera: close-up, action: "counts on his fingers, deadpan"}
+    ua: "Формуляр: роздрукуй, підпиши, відскануй, надішли. Щотижня я з ним з бубном танцюю."
+    de: "Das Formular: ausdrucken, unterschreiben, einscannen, mailen. Jede Woche derselbe Regentanz."
+    flavour: his
+    note: "DE: the shaman's drum becomes the German Regentanz"
+
+  - who: bzynka
+    shot: {scene: hut, camera: monitor, action: "pops up on the laptop screen in her visor, arms crossed"}
+    ua: "Чого завис над ним, як грушка на вербі? Скидай з воза!"
+    de: "Was stehst du da wie bestellt und nicht abgeholt? Runter vom Wagen damit!"
+    flavour: his
+    note: "DE gets the German idiom for hanging around for nothing"
+
+  - who: pylyp
+    shot: {scene: hut, camera: over-the-shoulder, action: "fast typing montage: a mail turns into a filled form, a signature stamps itself, a green tick"}
+    ua: "Тпру. Перший мішок долой: формуляр сам бере дані з пошти і сам іде, куди треба."
+    de: "Brrr. Erster Sack runter: Das Formular holt sich die Daten aus der Mail und geht von selbst, wohin es soll."
+    flavour: his
+    note: "The situation itself calls for automation, never a bare \"I'll automate\" (2026-11-25); \"Brrr\" is the German horse stop"
+    sfx: keyboard
+
+  - shot: {scene: hut, camera: monitor, action: "sacks fly off the cart one after another, the cart rises on its springs"}
+    onscreen:
+      ua: "Формуляр ✅ сам · Звіт ✅ сам · Копіпаст ✅ сам\nВіз: 37 → 4"
+      de: "Formular ✅ selbst · Bericht ✅ selbst · Copy-Paste ✅ selbst\nWagen: 37 → 4"
+
+  - who: pylyp
+    shot: {scene: hut, camera: close-up, action: "leans back, ironic smile to camera"}
+    ua: "Мішок з воза — кобилі легше. А тих мішків було тридцять три."
+    de: "Weniger Ballast, leichterer Wagen. Und es waren dreiunddreißig Säcke."
+    flavour: his
+    note: "The proverb of the story, shaped around the sack; DE carries the episode title"
+
+  - who: siryi
+    shot: {scene: hut, camera: close-up, action: "sly half-closed eye, sips the herbal tea"}
+    ua: "Гарно наш Пилип жито жне, що й серпа в руки не бере."
+    de: "Schön mäht unser Philipp: Die Sense fasst er gar nicht an."
+    flavour: "folk:01M8K467JQ8HQRB35YMYZGBA9N"
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "closes the laptop with one finger, pours the wolf more tea, raises his cup"}
+    ua: "Рутину дідько вигадав, а вихід Бог дав. Віз котиться сам, а кобила п'є травяний чай."
+    de: "Die Routine hat der Teufel erfunden, den Ausweg hat der Herrgott gegeben. Der Wagen rollt allein, und das Pferd trinkt Kräutertee."
+    flavour: his
+    note: "Lofty register about plain routine; gratitude, never mockery of faith (house rule 2026-11-27)"
+
+end_card:
+  ua: "Цей мультик зібрав мій власний пайплайн: Python · TTS · Remotion. Рутину беру на себе, вам лишаю квітуче поле."
+  de: "Diesen Cartoon hat meine eigene Pipeline gebaut: Python · TTS · Remotion. Die Routine übernehme ich, Ihnen bleibt das blühende Feld."
