@@ -101,3 +101,26 @@ What the factory may add (optional, no change needed):
   rule above.
 - Keep `post_de.txt` under 2200 characters if the full text should reach TikTok; longer text skips
   TikTok with a note.
+
+## Notice from postpilot: Ukrainian reels on Instagram and Facebook (2026-11-30)
+
+Volodymyr decided (postpilot ADR 028, ACCEPTED; built in postpilot T33a-b, PRs #81-82) that
+Instagram and Facebook get the Ukrainian cartoon instead of the German one. All other channels keep
+the German files.
+
+Add to every `reel/<id>` release, next to the German files:
+
+| Asset | Required | Limits |
+|-------|----------|--------|
+| `video_ua.mp4` | with `post_ua.txt` | as `video.mp4`: 100 MB, 3-90 s |
+| `post_ua.txt` | with `video_ua.mp4` | UTF-8, 2,200 characters including the AI label (53 characters with `ai: true`, so 2,147 for the text); posted as written (R1) |
+| `cover_ua.png` | optional | as `cover.png`; without it IG/FB use `cover.png` |
+
+- Both `video_ua.mp4` and `post_ua.txt` or neither; one without the other rejects the release.
+- Without them postpilot drops Instagram and Facebook for that reel and says so in its Telegram
+  notice; LinkedIn, Threads, YouTube and TikTok still go out.
+- AI label under the Ukrainian caption: `Відео створено за допомогою ШІ / AI-generated video`.
+- With the UA pair, `post_de.txt` no longer has to fit Instagram's 2,200; only TikTok (2,200) and
+  LinkedIn (3,000) limit it.
+- Releases already taken in (`004`, `005`) still go to IG/FB in German.
+- Contract: https://github.com/schemchuk/postpilot/blob/main/docs/publishing-contract.md
