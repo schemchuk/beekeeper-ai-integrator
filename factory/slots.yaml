@@ -14,7 +14,7 @@ slots:
   messages:
     script: 25
 - release: '2026-12-03T08:00:00+01:00'
-  state: scripted
+  state: sent
   idea:
     id: 2
     title: Weniger Ballast, leichterer Wagen
@@ -24,3 +24,6 @@ slots:
   times:
     planned: '2026-11-30T02:07:11.092754+01:00'
     scripted: '2026-11-30T02:07:11.092754+01:00'
+    sent: '2026-11-30T07:07:11.201569+01:00'
+  messages:
+    script: 55
