@@ -13,6 +13,8 @@ Restart=always
 RestartSec=10
 TimeoutStopSec=60
 Environment=PYTHONUNBUFFERED=1
+# claude and whisper live in ~/.local/bin; a unit started at boot does not get the login PATH.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 
 [Install]
 WantedBy=default.target
