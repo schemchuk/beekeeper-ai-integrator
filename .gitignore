@@ -13,3 +13,6 @@ docs/interview/
 
 uv.lock
 .env
+
+# stats/v1 export (T38): channel analytics stay on this machine
+/stats/

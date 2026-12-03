@@ -73,6 +73,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="ISO 8601 with offset, e.g. 2026-12-01T08:00:00+01:00 (Berlin), or now",
     )
     sub.add_parser("factory", help="run the factory bot (systemd user service, docs/factory.md)")
+    sub.add_parser("stats", help="write stats/<video>.json (stats/v1) for the producer (T38)")
     clean = sub.add_parser("temp-clean", help="empty ~/Desktop/temp (weekly timer, F7.2)")
     clean.add_argument("--dir", type=Path, default=None, help="folder to empty")
     clean.add_argument("--dry-run", action="store_true", help="only list what would go")
@@ -303,6 +304,22 @@ def cmd_flavour(episode: Path, cast: Path, require: bool) -> int:
     return 0
 
 
+def cmd_stats() -> int:
+    from beekeeper.stats import StatsError, YouTube, export
+
+    root = Path.cwd()
+    try:
+        result = export(YouTube(root), root)
+    except StatsError as e:
+        print(f"stats: {e}", file=sys.stderr)
+        return 1
+    for video in result.written:
+        print(f"wrote: stats/{video}.json")
+    for episode, reason in result.skipped.items():
+        print(f"skipped: {episode}: {reason}")
+    return 0
+
+
 def cmd_temp_clean(folder: Path | None, dry_run: bool) -> int:
     from beekeeper.tempclean import TEMP, clean
 
@@ -336,6 +353,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_build(args.episode, args.cast, args.lang, args.out, args.force)
     if args.command == "handoff":
         return cmd_handoff(args.episode, args.cast, args.out, args.release_at)
+    if args.command == "stats":
+        return cmd_stats()
     if args.command == "factory":
         from beekeeper.factory.service import main as factory_main
 

@@ -1,0 +1,18 @@
+{
+  "token": {"access_token": "fake-access", "expires_in": 3599},
+  "uploads": {
+    "items": [
+      {"snippet": {"title": "Ausdrucken, unterschreiben, einscannen, mailen.", "publishedAt": "2026-12-03T07:12:00Z", "resourceId": {"videoId": "AAAAAAAAAA5"}}},
+      {"snippet": {"title": "Volodymyr Shemchuk · 02.12.2026", "publishedAt": "2026-12-02T10:00:00Z", "resourceId": {"videoId": "OWNVIDEO001"}}},
+      {"snippet": {"title": "Sieben Tabellen pro Saison, und keine passt zur anderen.", "publishedAt": "2026-11-27T09:21:01Z", "resourceId": {"videoId": "AAAAAAAAAA3"}}}
+    ]
+  },
+  "totals": {
+    "AAAAAAAAAA3": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}], "rows": [["AAAAAAAAAA3", 412, 260, 61.5, 28]]},
+    "AAAAAAAAAA5": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}]}
+  },
+  "curve": {
+    "AAAAAAAAAA3": {"columnHeaders": [{"name": "elapsedVideoTimeRatio"}, {"name": "audienceWatchRatio"}, {"name": "relativeRetentionPerformance"}], "rows": [[0.5, 0.55, 0.4], [0.01, 1.1, 0.6], [1.0, 0.2, 0.3]]},
+    "AAAAAAAAAA5": {"columnHeaders": [{"name": "elapsedVideoTimeRatio"}, {"name": "audienceWatchRatio"}, {"name": "relativeRetentionPerformance"}]}
+  }
+}

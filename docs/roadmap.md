@@ -94,3 +94,13 @@ T34-T36 any time, T37 last. Before T24 Volodymyr makes the bot with BotFather (t
 The lid setting (architecture §9 A2) is already done.
 
 After the MVP: F2.5 reserves, F6 statistics, then M4 (T17-T20).
+
+## M6. Numbers for the producer (F6 source, producer T08)
+
+The studio's producer (schemchuk/producer) learns video quality from the factory's Shorts
+(its spec F9, Volodymyr's word 2026-12-03). Its contract `stats/v1` (producer ADR 011) is the
+source of the numbers F6 needs; Hivewood writes the same files (its T23).
+
+| # | Task | Done when |
+|---|------|-----------|
+| T38 | `beekeeper stats` + daily `beekeeper-stats.timer` 07:30 Berlin: for each built episode, its Short on the main channel (title starts the first line of `post_de.txt`), YouTube Analytics totals and retention curve, `timeline-de.json` lines by id (`l<index>`, never their text) -> `stats/<video_id>.json`, git-ignored | tests with recorded answers give a valid `stats/v1` file and skip his own videos; a live run writes 003-005 |
