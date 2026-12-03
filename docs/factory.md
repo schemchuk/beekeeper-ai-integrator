@@ -30,6 +30,21 @@ It empties `~/Desktop/temp/` every Monday 07:00 Berlin; `Persistent=true` makes 
 the next start if the laptop was off. `beekeeper temp-clean --dry-run` lists what would go;
 `systemctl --user list-timers beekeeper-temp-clean` shows the next run.
 
+The daily numbers for the producer (T38) are a third timer, also independent of the bot:
+
+```zsh
+ln -sf "$PWD/deploy/beekeeper-stats.service" "$PWD/deploy/beekeeper-stats.timer" \
+  ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now beekeeper-stats.timer
+```
+
+Every day 07:30 Berlin `beekeeper stats` writes `stats/<video_id>.json` (contract `stats/v1`
+of [the producer](https://github.com/schemchuk/producer), ignored by git) for each built
+episode whose Short is on the main channel "shemchuk": the Short's title must start the
+first line of `out/<episode>/post_de.txt`, so his own videos stay out. It reads
+`YOUTUBE_ANALYTICS_*` (read-only consent, producer H3) and `YOUTUBE_API_KEY` from `.env`.
+
 ## Everyday
 
 ```zsh

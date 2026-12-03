@@ -1,0 +1,10 @@
+# systemd user unit: daily stats/v1 export for the producer (T38). Started by
+# beekeeper-stats.timer. Install: see docs/factory.md. %h is the home folder.
+[Unit]
+Description=Beekeeper AI Integrator: stats/v1 export
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/VS_Code_projects/beekeeper-ai-integrator
+ExecStart=%h/VS_Code_projects/beekeeper-ai-integrator/.venv/bin/beekeeper stats

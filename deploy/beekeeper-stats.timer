@@ -1,0 +1,11 @@
+# systemd user timer: every day 07:30 Berlin (T38), after YouTube's overnight numbers.
+# Persistent=true: if the laptop was off or asleep then, the export runs at the next start.
+[Unit]
+Description=Beekeeper AI Integrator: daily stats/v1 export
+
+[Timer]
+OnCalendar=*-*-* 07:30:00 Europe/Berlin
+Persistent=true
+
+[Install]
+WantedBy=timers.target

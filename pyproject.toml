@@ -18,7 +18,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.6"]
+dev = ["pytest>=8", "ruff>=0.6", "jsonschema[format-nongpl]>=4.26"]
 # Voices for the build (src/beekeeper/voices/engines.py). Heavy (torch), so CI does not take
 # them; the factory's .venv must: uv pip install -e ".[dev,tts]"
 tts = [
