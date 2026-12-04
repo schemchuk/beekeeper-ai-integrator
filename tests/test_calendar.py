@@ -1,13 +1,15 @@
-from datetime import UTC, datetime, timedelta, timezone
+from datetime import UTC, datetime, time, timedelta, timezone
 
 import pytest
 
 from beekeeper.factory.calendar import (
     BERLIN,
+    Rhythm,
     deadlines,
     is_release_slot,
     next_release_slot,
     release_slots,
+    use,
 )
 
 
@@ -63,9 +65,27 @@ def test_deadlines_of_a_tuesday():
     assert d.release == berlin(2026, 12, 8, 8)
 
 
-def test_deadlines_refuse_a_non_slot():
+def test_deadlines_of_a_slot_from_an_older_rhythm():
+    # Made under a Wednesday 18:00 rhythm, read after the rhythm went back to Tue/Thu 08:00.
+    d = deadlines(berlin(2026, 12, 9, 18))
+    assert d.script == berlin(2026, 12, 6, 2)
+    assert d.release == berlin(2026, 12, 9, 18)
+
+
+def test_deadlines_refuse_a_naive_time():
     with pytest.raises(ValueError):
-        deadlines(berlin(2026, 12, 9, 8))
+        deadlines(datetime(2026, 12, 8, 8))
+
+
+def test_a_changed_rhythm_changes_the_slots():
+    use(Rhythm(weekdays=(2, 5), at=time(18, 30)))
+    assert release_slots(berlin(2026, 12, 1), 3) == [
+        berlin(2026, 12, 2, 18, 30),
+        berlin(2026, 12, 5, 18, 30),
+        berlin(2026, 12, 9, 18, 30),
+    ]
+    assert is_release_slot(berlin(2026, 12, 2, 18, 30))
+    assert not is_release_slot(berlin(2026, 12, 1, 8))
 
 
 def test_due_lists_passed_deadlines_for_catch_up():

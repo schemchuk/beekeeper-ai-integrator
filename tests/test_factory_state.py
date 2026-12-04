@@ -399,7 +399,7 @@ IDEA = "{id: 1, title: a, source: b, added: '2026-11-26T12:00:00+01:00'}"
 @pytest.mark.parametrize(
     "entry, message",
     [
-        (f"{{release: '2026-12-02T08:00:00+01:00', state: planned, idea: {IDEA}}}", "release"),
+        (f"{{release: 'Wednesday', state: planned, idea: {IDEA}}}", "release"),
         (f"{{release: '2026-12-01T08:00:00+01:00', state: dancing, idea: {IDEA}}}", "unknown"),
         (f"{{release: '2026-12-01T08:00:00+01:00', state: sent, idea: {IDEA}}}", "episode"),
         ("{release: '2026-12-01T08:00:00+01:00', state: planned}", "missing 'idea'"),
@@ -423,3 +423,12 @@ def test_duplicate_slot_in_file(tmp_path):
     path.write_text(f"slots:\n  - {entry}\n  - {entry}\n", encoding="utf-8")
     with pytest.raises(StateError, match="same release"):
         load_slots(path)
+
+
+def test_a_slot_of_an_older_rhythm_still_loads(tmp_path):
+    # Planned for Wednesday 18:00 under an older growth.yaml rhythm (T40): keeps its date.
+    path = tmp_path / "slots.yaml"
+    entry = f"{{release: '2026-12-02T18:00:00+01:00', state: planned, idea: {IDEA}}}"
+    path.write_text(f"slots:\n  - {entry}\n", encoding="utf-8")
+    (slot,) = load_slots(path).items
+    assert slot.release == berlin(2026, 12, 2, 18)

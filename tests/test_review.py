@@ -3,6 +3,7 @@ from datetime import datetime
 from pathlib import Path
 
 import pytest
+import yaml
 
 from beekeeper.factory import review as review_module
 from beekeeper.factory.brain import BrainAuthError, BrainError
@@ -307,3 +308,23 @@ def test_edit_prompt_and_schema_exist():
 def test_the_edit_job_writes_nothing():
     assert JOB.writes == () and SCRIPT_JOB.writes == ()
     assert review_module.JOB.name == "edit"
+
+
+# --- growth levers (T40) ----------------------------------------------------------------
+
+
+def test_a_brief_reaches_the_edit_job(sent):
+    raw = yaml.safe_load((sent / "growth.yaml").read_text(encoding="utf-8"))
+    raw["briefs"]["ending"] = "End on the question the post asks."
+    (sent / "growth.yaml").write_text(yaml.safe_dump(raw), encoding="utf-8")
+    review, brain, *_ = make_review(sent, edit_answer())
+    review.edit("таблиці хай брешуть", EDITED)
+    assert "- Ending: End on the question the post asks." in brain.tasks[0]
+
+
+def test_a_broken_growth_file_leaves_the_script_as_it_was(sent):
+    (sent / "growth.yaml").write_text("release: [", encoding="utf-8")
+    review, brain, *_ = make_review(sent, edit_answer())
+    reply = review.edit("таблиці хай брешуть", EDITED)
+    assert brain.tasks == []
+    assert "growth.yaml" in reply

@@ -23,6 +23,7 @@ from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 
+from beekeeper import growth
 from beekeeper.episode import Episode, load_cast, load_episode
 
 from .brain import Brain, BrainAuthError, BrainError, Job
@@ -64,6 +65,7 @@ NOT_EDITED = (
     "Правку не вніс з {tries} спроб: {problem}. Сценарій лишився як був; "
     "скажи інакше або «погоджую»."
 )
+NO_LEVERS = "Правку не вніс: growth.yaml зламаний ({problem}). Сценарій лишився як був."
 DE_MARKED = "Змінені німецькі слова позначив *зірочками*."
 DE_SAME = "Німецький текст не змінився."
 
@@ -205,7 +207,14 @@ class Review:
 
     # --- an edit ----------------------------------------------------------------------
 
-    def task(self, slot: Slot, words: str, current: str, last: tuple[str, list[str]] | None):
+    def task(
+        self,
+        slot: Slot,
+        words: str,
+        current: str,
+        last: tuple[str, list[str]] | None,
+        note: str = "",
+    ) -> str:
         lines = [
             f"Episode folder: episodes/{slot.episode}/",
             f"Release: {slot.release.isoformat()} ({ENGLISH_DAYS[slot.release.weekday()]})",
@@ -216,6 +225,8 @@ class Review:
             "The current episode.yaml:",
             current.rstrip(),
         ]
+        if note:
+            lines += ["", note]
         if last:
             text, found = last
             lines += ["", "Your last attempt failed these checks:"]
@@ -233,12 +244,17 @@ class Review:
         cast = load_cast(self.root / CAST)
         old = load_episode(path, cast)
         number, slug = str(slot.episode).split("-", 1)
+        try:
+            levers = growth.load(self.root)
+        except growth.GrowthError as e:
+            return NO_LEVERS.format(problem=e.problems[0])
         last: tuple[str, list[str]] | None = None
         found: list[str] = []
         answer: dict | None = None
         for attempt in range(1, TRIES + 1):
             try:
-                answer = self.brain.ask(JOB, self.task(slot, words, current, last))
+                task = self.task(slot, words, current, last, levers.script_note())
+                answer = self.brain.ask(JOB, task)
             except BrainAuthError:
                 raise
             except BrainError as e:
@@ -247,7 +263,7 @@ class Review:
                 continue
             text = answer["yaml"]
             path.write_text(text.rstrip() + "\n", encoding="utf-8")
-            found = problems(path, number, slug, slot.release, cast, self.flavour)
+            found = problems(path, number, slug, slot.release, cast, self.flavour, levers)
             if not found:
                 break
             log.warning("edit try %s: %s problem(s)", attempt, len(found))

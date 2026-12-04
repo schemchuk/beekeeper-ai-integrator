@@ -38,7 +38,8 @@ the existing pipeline, and GitHub.
 | Telegram client | `getUpdates` long polling, `sendMessage`, `sendVideo`, `sendPhoto`, inline buttons, `getFile` for voice notes; only Volodymyr's chat id is served | `factory/telegram.py` |
 | Router | sorts each update: button press or slash command -> queue code; free text or voice -> a job for the brain | `factory/router.py` |
 | Queue | ideas in order, edit, move, delete, put first; dates from the rhythm | `factory/queue.py` |
-| Calendar | pure functions: next release slots (Tue/Thu 08:00 Berlin), every deadline of a slot | `factory/calendar.py` |
+| Calendar | next release slots (the rhythm from `growth.yaml`, Tue/Thu 08:00 Berlin today), every deadline of a slot | `factory/calendar.py` |
+| Growth levers | `growth.yaml`, read on every tick and build: rhythm, length aim, cover and end-card hold, hashtag count, briefs to the script and edit jobs (T40, producer ADR 013) | `growth.py` |
 | Clock | every 15 minutes and on wake: compares deadlines with the state, queues what is due | `factory/clock.py` |
 | Worker | runs jobs one by one (whisper, Claude, build, handoff), reports to the chat | `factory/worker.py` |
 | Brain | `claude -p` with a fixed prompt per job, limited tools, JSON answer | `factory/brain.py`, `prompts/*.md` |

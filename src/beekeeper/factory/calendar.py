@@ -2,6 +2,10 @@
 
 Pure functions, no clock of their own: callers pass `now`. All wall-clock times are
 Europe/Berlin, so a deadline keeps its local hour across a DST change.
+
+The rhythm (weekdays and time) is a growth lever (T40, `growth.yaml`): the factory sets it
+with `use` on every clock tick. A slot made under an older rhythm keeps its date; its
+deadlines count from its own day, so changing the rhythm never strands a planned slot.
 """
 
 from __future__ import annotations
@@ -11,8 +15,27 @@ from datetime import date, datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 BERLIN = ZoneInfo("Europe/Berlin")
-RELEASE_WEEKDAYS = (1, 3)  # Tuesday, Thursday (Monday is 0)
+RELEASE_WEEKDAYS = (1, 3)  # Tuesday, Thursday (Monday is 0): the default, as in growth.yaml
 RELEASE_TIME = time(8, 0)
+
+
+@dataclass(frozen=True)
+class Rhythm:
+    weekdays: tuple[int, ...] = RELEASE_WEEKDAYS
+    at: time = RELEASE_TIME
+
+
+_rhythm = Rhythm()
+
+
+def use(rhythm: Rhythm) -> None:
+    """Set the release rhythm (from `growth.yaml`) for every later call."""
+    global _rhythm
+    _rhythm = rhythm
+
+
+def rhythm() -> Rhythm:
+    return _rhythm
 
 
 def _at(day: date, at: time) -> datetime:
@@ -25,11 +48,11 @@ def _require_aware(moment: datetime) -> None:
 
 
 def is_release_slot(moment: datetime) -> bool:
-    """True if `moment` is exactly a release slot (Tue/Thu 08:00 Berlin)."""
+    """True if `moment` is exactly a release slot of the current rhythm."""
     _require_aware(moment)
     local = moment.astimezone(BERLIN)
-    on_day = local.weekday() in RELEASE_WEEKDAYS
-    return on_day and local.time() == RELEASE_TIME
+    on_day = local.weekday() in _rhythm.weekdays
+    return on_day and local.time() == _rhythm.at
 
 
 def release_slots(after: datetime, count: int) -> list[datetime]:
@@ -40,8 +63,8 @@ def release_slots(after: datetime, count: int) -> list[datetime]:
     slots: list[datetime] = []
     day = after.astimezone(BERLIN).date()
     while len(slots) < count:
-        if day.weekday() in RELEASE_WEEKDAYS:
-            slot = _at(day, RELEASE_TIME)
+        if day.weekday() in _rhythm.weekdays:
+            slot = _at(day, _rhythm.at)
             if slot > after:
                 slots.append(slot)
         day += timedelta(days=1)
@@ -61,7 +84,7 @@ class Deadlines:
     script: datetime  # T-3d 02:00: write the script
     send: datetime  # T-3d 07:00: send it for approval
     accept: datetime  # T-1d 07:00: silence is approval
-    release: datetime  # T 08:00: postpilot publishes
+    release: datetime  # T at the slot's time: postpilot publishes
 
     def items(self) -> list[tuple[str, datetime]]:
         return [
@@ -80,14 +103,15 @@ class Deadlines:
 
 
 def deadlines(release: datetime) -> Deadlines:
-    if not is_release_slot(release):
-        raise ValueError(f"not a release slot: {release.isoformat()}")
-    day = release.astimezone(BERLIN).date()
+    """Every deadline of a slot; any slot's time, so one made under an older rhythm too."""
+    _require_aware(release)
+    local = release.astimezone(BERLIN)
+    day = local.date()
     return Deadlines(
         ask=_at(day - timedelta(days=5), time(8, 0)),
         ask_reply_by=_at(day - timedelta(days=4), time(20, 0)),
         script=_at(day - timedelta(days=3), time(2, 0)),
         send=_at(day - timedelta(days=3), time(7, 0)),
         accept=_at(day - timedelta(days=1), time(7, 0)),
-        release=_at(day, RELEASE_TIME),
+        release=local,
     )

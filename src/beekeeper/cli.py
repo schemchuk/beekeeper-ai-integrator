@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from beekeeper import __version__
+from beekeeper import __version__, growth
 from beekeeper.episode import EpisodeError, load_cast, load_episode
 
 DEFAULT_CAST = Path("characters/cast.yaml")
@@ -23,6 +23,8 @@ def build_parser() -> argparse.ArgumentParser:
     validate = sub.add_parser("validate", help="check an episode.yaml (or its folder)")
     validate.add_argument("episode", type=Path)
     validate.add_argument("--cast", type=Path, default=DEFAULT_CAST)
+    lever = sub.add_parser("growth", help="check growth.yaml, the levers the producer sets")
+    lever.add_argument("--root", type=Path, default=Path("."))
     flavour = sub.add_parser(
         "flavour", help="check the flavoured lines: shares, мат, quoted (brain T17)"
     )
@@ -239,6 +241,11 @@ def cmd_timing(episode: Path, cast: Path, langs: list[str] | None, out: Path) ->
     except EpisodeError as e:
         print("\n".join(e.problems), file=sys.stderr)
         return 1
+    try:
+        levers = growth.load(Path.cwd())
+    except growth.GrowthError as e:
+        print("\n".join(e.problems), file=sys.stderr)
+        return 1
     ep_dir = out / f"{ep.id}-{ep.slug}"
     voices = load_voices(cast)
     target = timing.target_range(ep.extra.get("target_length"))
@@ -257,7 +264,13 @@ def cmd_timing(episode: Path, cast: Path, langs: list[str] | None, out: Path) ->
             status = 1
             continue
         tl = timing.build_timeline(
-            ep, clips, lang, voices_dir=ep_dir / "voices", sfx_audio=sfx_audio
+            ep,
+            clips,
+            lang,
+            voices_dir=ep_dir / "voices",
+            sfx_audio=sfx_audio,
+            cover_s=levers.cover_s,
+            end_card_s=levers.end_card_s,
         )
         path = timing.write_timeline(tl, ep_dir)
         seconds = tl["duration"] / tl["fps"]
@@ -281,6 +294,22 @@ def cmd_validate(episode: Path, cast: Path) -> int:
         return 1
     speech = sum(1 for line in ep.lines if line.who)
     print(f"ok: {ep.id} {ep.slug}, {len(ep.lines)} lines ({speech} spoken)")
+    return 0
+
+
+def cmd_growth(root: Path) -> int:
+    found = growth.check(root)
+    if found:
+        for problem in found:
+            print(problem, file=sys.stderr)
+        print(f"{len(found)} problem(s)", file=sys.stderr)
+        return 1
+    levers = growth.load(root)
+    days = ",".join(str(d) for d in levers.weekdays)
+    print(
+        f"ok: release {days} {levers.release:%H:%M}, length {levers.min_s:g}-{levers.max_s:g} s, "
+        f"briefs {sum(1 for v in levers.briefs.values() if v.strip())}"
+    )
     return 0
 
 
@@ -337,6 +366,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "validate":
         return cmd_validate(args.episode, args.cast)
+    if args.command == "growth":
+        return cmd_growth(args.root)
     if args.command == "flavour":
         return cmd_flavour(args.episode, args.cast, args.require)
     if args.command == "voices":

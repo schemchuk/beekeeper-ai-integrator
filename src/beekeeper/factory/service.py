@@ -44,6 +44,9 @@ from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
 
+from beekeeper import growth
+
+from . import calendar
 from .brain import Brain, BrainAuthError, BrainError
 from .calendar import BERLIN
 from .gitsync import GitSync
@@ -390,6 +393,30 @@ class Factory:
         self.stopping.set()
 
 
+class Levers:
+    """A clock handler: the release rhythm from `growth.yaml` (T40), read on every tick.
+
+    A broken file keeps the last good rhythm and is told once, until it changes.
+    """
+
+    def __init__(self, root: Path, alert: Callable[[str], None]):
+        self.root = root
+        self.alert = alert
+        self.told: list[str] = []
+
+    def tick(self, now: datetime | None = None) -> None:
+        try:
+            levers = growth.load(self.root)
+        except growth.GrowthError as e:
+            if e.problems != self.told:
+                self.told = e.problems
+                log.error("growth.yaml: %s", "; ".join(e.problems))
+                self.alert("growth.yaml зламаний, лишаю попередній ритм: " + e.problems[0])
+            return
+        self.told = []
+        calendar.use(calendar.Rhythm(weekdays=levers.weekdays, at=levers.release))
+
+
 def main() -> int:
     from .telegram import load_config
 
@@ -424,7 +451,9 @@ def main() -> int:
         scripts = Scripts(
             Brain(root), send=bot.send_message, alert=factory.alert, root=root, git=git
         )
-        handlers = [git.retry, scripts.tick, review.tick, production.tick]
+        levers = Levers(root, factory.alert)
+        levers.tick()
+        handlers = [git.retry, levers.tick, scripts.tick, review.tick, production.tick]
         factory.tick_handlers += handlers
         signal.signal(signal.SIGTERM, factory.stop)
         signal.signal(signal.SIGINT, factory.stop)

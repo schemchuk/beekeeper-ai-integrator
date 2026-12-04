@@ -26,6 +26,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
+from beekeeper import growth
 from beekeeper.episode import Episode, EpisodeError, load_cast, load_episode
 from beekeeper.post import post_text
 from beekeeper.sfx import LIBRARY
@@ -115,8 +116,10 @@ def problems(
     release: datetime,
     cast: set[str],
     flavour: Flavour | None = None,
+    levers: growth.Growth | None = None,
 ) -> list[str]:
-    """What `beekeeper validate` says, plus what the factory, the renderer and `flavour` need."""
+    """What `beekeeper validate` says, plus what the factory, the renderer, `flavour` and the
+    growth levers (`growth.yaml`: length aim, hashtag count) need."""
     try:
         episode = load_episode(path, cast)
     except EpisodeError as e:
@@ -137,6 +140,9 @@ def problems(
         found.append("cover block is required")
     if episode.post is None:
         found.append("post block is required")
+    if levers is not None:
+        tags = len(episode.post.hashtags) if episode.post else levers.hashtags[0]
+        found += levers.episode_problems(episode.extra.get("target_length"), tags)
     for n, line in enumerate(episode.lines, 1):
         scene = line.shot.get("scene")
         if scene and scene not in SCENES:
@@ -293,13 +299,22 @@ class Scripts:
         log.info("script %s written for %s", folder, key)
         return True
 
-    def task(self, number: str, idea: Idea, release: datetime, last: tuple[str, list[str]] | None):
+    def task(
+        self,
+        number: str,
+        idea: Idea,
+        release: datetime,
+        last: tuple[str, list[str]] | None,
+        note: str = "",
+    ) -> str:
         lines = [
             f"Episode number: {number}",
             f"Release: {release.isoformat()} ({ENGLISH_DAYS[release.weekday()]})",
             f"Idea #{idea.id}: {idea.title}",
             f"Source: {idea.source}",
         ]
+        if note:
+            lines += ["", note]
         if last:
             text, found = last
             lines += ["", "Your last attempt failed these checks:"]
@@ -311,11 +326,16 @@ class Scripts:
         """Brain -> episode.yaml -> checks, up to TRIES times; the folder name and commit."""
         number = next_number(self.root, slots)
         cast = load_cast(self.root / CAST)
+        try:
+            levers = growth.load(self.root)
+        except growth.GrowthError as e:
+            raise ScriptError(e.problems[0]) from None
         last: tuple[str, list[str]] | None = None
         found: list[str] = []
         for attempt in range(1, TRIES + 1):
             try:
-                answer = self.brain.ask(JOB, self.task(number, idea, release, last))
+                task = self.task(number, idea, release, last, levers.script_note())
+                answer = self.brain.ask(JOB, task)
             except BrainAuthError:
                 raise
             except BrainError as e:
@@ -335,7 +355,9 @@ class Scripts:
                 continue
             target.mkdir(parents=True)
             (target / "episode.yaml").write_text(text.rstrip() + "\n", encoding="utf-8")
-            found = problems(target / "episode.yaml", number, slug, release, cast, self.flavour)
+            found = problems(
+                target / "episode.yaml", number, slug, release, cast, self.flavour, levers
+            )
             if not found:
                 return folder, answer["commit"].strip()
             log.warning("script try %s: %s problem(s)", attempt, len(found))

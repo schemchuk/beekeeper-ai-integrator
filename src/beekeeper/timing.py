@@ -24,6 +24,7 @@ GAP = 0.25  # breath between two lines, seconds, before the line's own `pause`
 READ_CPS = 17.0  # reading speed for on-screen text, characters per second (subtitle norm)
 MIN_HOLD = 1.5  # shortest time any on-screen text stays up, seconds
 STAGGER = 0.6  # delay between items of an on-screen list ("ложечку", "пів ложечки", ...)
+# Defaults of two growth levers (T40, `growth.yaml` `end_card_s`, `cover_hold_s`).
 END_CARD_MIN = 3.0
 COVER_SECONDS = 0.5  # frame 0 is the cover (thumbnail), held this long before the hook
 SFX_COUNT = re.compile(r"^(?P<name>.+?)\s+x(?P<n>\d+)$")  # "phone-buzz x3"
@@ -145,9 +146,12 @@ def build_timeline(
     audio_prefix: str = "voices",
     voices_dir: Path | None = None,
     sfx_audio: dict[str, str] | None = None,
+    cover_s: float = COVER_SECONDS,
+    end_card_s: float = END_CARD_MIN,
 ) -> dict:
     """Lay out every line on the frame grid; return the JSON-ready timeline for one language.
 
+    `cover_s` and `end_card_s` come from `growth.yaml` (T40) when the CLI builds.
     With `voices_dir`, every speech also gets `mouth` (see `mouth_levels`) for the lip flaps.
     With `sfx_audio` (name -> wav path, see `beekeeper.sfx`), every sfx event gets `audio`.
     """
@@ -158,7 +162,7 @@ def build_timeline(
             "monitor": episode.cover.monitor[lang],
             "who": episode.cover.who,
             "start": 0,
-            "end": frames(COVER_SECONDS),
+            "end": frames(cover_s),
         }
     cursor = cover["end"] if cover else 0
     lines = []
@@ -177,7 +181,7 @@ def build_timeline(
     end_card = None
     if episode.end_card:
         text = episode.end_card[lang]
-        hold = frames(max(END_CARD_MIN, reading_time([text])))
+        hold = frames(max(end_card_s, reading_time([text])))
         end_card = {"text": text, "start": cursor, "end": cursor + hold}
         cursor += hold
     else:

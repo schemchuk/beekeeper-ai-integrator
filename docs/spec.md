@@ -50,7 +50,9 @@ Each project does its own job. postpilot publishes under R1-R4, which it has shi
 - F2.2 The bot shows it on request: position, title, the release date it would get.
 - F2.3 He can edit a title or text, move an item, delete it, or put an item first.
 - F2.4 Release dates come from the rhythm (Tue and Thu 08:00 Europe/Berlin,
-  `bible/schedule.md`): the head of the queue goes to the next free release slot.
+  `bible/schedule.md`): the head of the queue goes to the next free release slot. Since T40
+  the rhythm is a growth lever in `growth.yaml` (weekdays, time 06:00-22:00) the producer
+  may change; a slot already planned keeps its date.
 - F2.5 Empty queue: 5 days before a release slot the bot asks him for an idea. If he has not
   answered by 20:00 the next day, the factory takes one from the reserves (`bible/ideas.md`,
   unused `bible/lore/` and `bible/stories/`, fitting the season in
