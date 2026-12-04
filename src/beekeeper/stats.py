@@ -184,6 +184,20 @@ def match(first_line: str, uploads: list[dict[str, str]]) -> dict[str, str] | No
     return hits[0] if len(hits) == 1 else None
 
 
+def known(target: Path) -> dict[str, str]:
+    """Episode -> video id from the files written before: a video once found stays found,
+    also after an edit gave it a new title (T41)."""
+    found: dict[str, str] = {}
+    for path in sorted(target.glob("*.json")):
+        try:
+            doc = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(doc, dict) and doc.get("episode_id") and doc.get("video_id"):
+            found[str(doc["episode_id"])] = str(doc["video_id"])
+    return found
+
+
 def timeline(out: Path) -> tuple[list[dict[str, Any]], float | None]:
     """Lines of the German reel by id (`l<index>`), and its exact length in seconds."""
     path = out / "timeline-de.json"
@@ -288,8 +302,10 @@ def export(
     uploads = api.uploads()
     target = root / STATS_DIR
     target.mkdir(parents=True, exist_ok=True)
+    seen = known(target)
     for folder in folders:
-        upload = match(_first_line(folder), uploads)
+        by_id = [u for u in uploads if u["id"] == seen.get(folder.name)]
+        upload = by_id[0] if by_id else match(_first_line(folder), uploads)
         if upload is None:
             result.skipped[folder.name] = "no single Short with its title on the channel"
             continue
