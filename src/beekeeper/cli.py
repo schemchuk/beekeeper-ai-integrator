@@ -84,6 +84,13 @@ def build_parser() -> argparse.ArgumentParser:
     what.add_argument("--brief", help="what the new title and description aim at (<= 300)")
     what.add_argument("--undo", type=int, metavar="N", help="put back what edit N replaced")
     repack.add_argument("--reason", required=True, help="the numbers the change rests on")
+    reply = sub.add_parser(
+        "reply", help="ask for his reply to a viewer's comment under a released Short (T42)"
+    )
+    reply.add_argument("episode", help="released episode, e.g. 005-kobyli-lehshe")
+    reply.add_argument("--comment", required=True, help="top-level comment (thread) id")
+    reply.add_argument("--said", required=True, help="the comment's text, as written")
+    reply.add_argument("--reason", required=True, help="why it deserves an answer")
     clean = sub.add_parser("temp-clean", help="empty ~/Desktop/temp (weekly timer, F7.2)")
     clean.add_argument("--dir", type=Path, default=None, help="folder to empty")
     clean.add_argument("--dry-run", action="store_true", help="only list what would go")
@@ -369,6 +376,28 @@ def cmd_temp_clean(folder: Path | None, dry_run: bool) -> int:
     return 0
 
 
+def cmd_reply(episode: str, comment: str, said: str, reason: str) -> int:
+    """Only the request; the factory's worker writes, asks him and releases (T42)."""
+    from datetime import UTC, datetime
+
+    from beekeeper.factory import reply
+
+    try:
+        asked = reply.ask(
+            Path("."),
+            episode,
+            comment=comment,
+            said=said,
+            reason=reason,
+            today=datetime.now(UTC).date(),
+        )
+    except reply.ReplyError as e:
+        print(f"beekeeper reply: {e}", file=sys.stderr)
+        return 1
+    print(asked.release_tag)
+    return 0
+
+
 def cmd_repack(episode: str, brief: str | None, undo: int | None, reason: str) -> int:
     """Only the request; the factory's worker writes, asks him and releases (T41)."""
     from beekeeper.factory import repack
@@ -410,6 +439,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_handoff(args.episode, args.cast, args.out, args.release_at)
     if args.command == "stats":
         return cmd_stats()
+    if args.command == "reply":
+        return cmd_reply(args.episode, args.comment, args.said, args.reason)
     if args.command == "repack":
         return cmd_repack(args.episode, args.brief, args.undo, args.reason)
     if args.command == "factory":
