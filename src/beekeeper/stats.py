@@ -1,14 +1,15 @@
-"""Daily `stats/v1` export of the factory's YouTube Shorts for the producer (T38).
+"""Daily `stats/v1.1` export of the factory's YouTube Shorts for the producer (T38, T39).
 
 Postpilot publishes the German reel on Volodymyr's main channel "shemchuk", next to his own
 videos. A Short is the factory's when its title is the start of the first line of the
 episode's `post_de.txt` (postpilot takes the first line, or its first sentence when the line
 is over 100 characters), so his own videos never get into the export.
 
-One file per Short, `stats/<video_id>.json`, in the producer's contract `stats/v1`
-(schemchuk/producer, ADR 011): ids, totals, the retention curve and the timeline of lines by
-id. Never the text of a line, never a token. Read-only: `yt-analytics.readonly` (H3) and the
-public Data API with a key.
+One file per Short, `stats/<video_id>.json`, in the producer's contract `stats/v1.1`
+(schemchuk/producer, ADR 011, its T20): ids, totals with likes, comments, shares and
+subscribers gained, views by traffic source, the retention curve and the timeline of lines by
+id. Never the text of a line or a title, never a token. Read-only: `yt-analytics.readonly`
+(H3) and the public Data API with a key.
 """
 
 from __future__ import annotations
@@ -29,12 +30,22 @@ DATA_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_API = "https://oauth2.googleapis.com/token"
 CHANNEL_ID = "UCBitajaLEkWktRwP3-_3UfA"  # his main channel "shemchuk", where postpilot posts
 PACIFIC = ZoneInfo("America/Los_Angeles")
-CONTRACT = "stats/v1"
+CONTRACT = "stats/v1.1"
 PROJECT = "beekeeper"
 STATS_DIR = Path("stats")
 PAGES = 4  # uploads read per run: 4 x 50 newest, 1 unit each
 MIN_TITLE = 12  # a shorter title is too weak to call a video the factory's
-TOTALS = "views,engagedViews,averageViewPercentage,averageViewDuration"
+TOTALS = (
+    "views,engagedViews,averageViewPercentage,averageViewDuration,"
+    "likes,comments,shares,subscribersGained"
+)
+# Counts of stats/v1.1 `totals`, by YouTube Analytics metric; left out when YouTube gives none.
+COUNTS = {
+    "likes": "likes",
+    "comments": "comments",
+    "shares": "shares",
+    "subscribers_gained": "subscribersGained",
+}
 RETENTION = "audienceWatchRatio,relativeRetentionPerformance"
 
 log = logging.getLogger(__name__)
@@ -210,7 +221,7 @@ def build_stats(
     lines: list[dict[str, Any]],
     now: dt.datetime,
 ) -> dict[str, Any]:
-    """One `stats/v1` document. No rows from YouTube means not enough data, never zeros."""
+    """One `stats/v1.1` document. No rows from YouTube means not enough data, never zeros."""
     video = upload["id"]
     published = dt.datetime.fromisoformat(upload["published_at"].replace("Z", "+00:00"))
     start = published.astimezone(PACIFIC).date()
@@ -229,7 +240,16 @@ def build_stats(
         ),
         key=lambda point: point["elapsedVideoTimeRatio"],
     )
-    return {
+    sources = api.query(start, end, "views", "insightTrafficSourceType", video)
+    traffic = {
+        str(row["insightTrafficSourceType"]): int(_number(row, "views") or 0) for row in sources
+    }
+    counts = {
+        name: int(value)
+        for name, metric in COUNTS.items()
+        if (value := _number(totals, metric)) is not None
+    }
+    doc: dict[str, Any] = {
         "contract": CONTRACT,
         "made_at": _utc(now),
         "project": PROJECT,
@@ -244,12 +264,16 @@ def build_stats(
             "engaged_views": int(_number(totals, "engagedViews") or 0),
             "average_view_percentage": _number(totals, "averageViewPercentage"),
             "average_view_duration_s": _number(totals, "averageViewDuration"),
+            **counts,
         },
         "retention": (
             {"status": "ok", "points": points} if points else {"status": "not_enough_data"}
         ),
         "timeline": lines,
     }
+    if traffic:
+        doc["traffic"] = traffic
+    return doc
 
 
 def export(

@@ -7,9 +7,13 @@
       {"snippet": {"title": "Sieben Tabellen pro Saison, und keine passt zur anderen.", "publishedAt": "2026-11-27T09:21:01Z", "resourceId": {"videoId": "AAAAAAAAAA3"}}}
     ]
   },
+  "traffic": {
+    "AAAAAAAAAA3": {"columnHeaders": [{"name": "insightTrafficSourceType"}, {"name": "views"}], "rows": [["SHORTS", 377], ["SUBSCRIBER", 22], ["YT_SEARCH", 13]]},
+    "AAAAAAAAAA5": {"columnHeaders": [{"name": "insightTrafficSourceType"}, {"name": "views"}]}
+  },
   "totals": {
-    "AAAAAAAAAA3": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}], "rows": [["AAAAAAAAAA3", 412, 260, 61.5, 28]]},
-    "AAAAAAAAAA5": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}]}
+    "AAAAAAAAAA3": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}, {"name": "likes"}, {"name": "comments"}, {"name": "shares"}, {"name": "subscribersGained"}], "rows": [["AAAAAAAAAA3", 412, 260, 61.5, 28, 18, 2, 3, 1]]},
+    "AAAAAAAAAA5": {"columnHeaders": [{"name": "video"}, {"name": "views"}, {"name": "engagedViews"}, {"name": "averageViewPercentage"}, {"name": "averageViewDuration"}, {"name": "likes"}, {"name": "comments"}, {"name": "shares"}, {"name": "subscribersGained"}]}
   },
   "curve": {
     "AAAAAAAAAA3": {"columnHeaders": [{"name": "elapsedVideoTimeRatio"}, {"name": "audienceWatchRatio"}, {"name": "relativeRetentionPerformance"}], "rows": [[0.5, 0.55, 0.4], [0.01, 1.1, 0.6], [1.0, 0.2, 0.3]]},

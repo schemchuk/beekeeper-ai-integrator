@@ -1,4 +1,4 @@
-"""stats/v1 export for the producer (T38) from recorded API answers; no tokens, no network."""
+"""stats/v1.1 export for the producer (T38, T39) from recorded answers; no tokens, no network."""
 
 import datetime as dt
 import json
@@ -12,8 +12,9 @@ from beekeeper.stats import StatsError, YouTube, export, match
 
 FIXTURES = Path(__file__).parent / "fixtures/stats"
 ANSWERS = json.loads((FIXTURES / "answers.json").read_text("utf-8"))
-# Copy of the producer's contract (schemchuk/producer schema/stats.v1.json, see README there).
-SCHEMA = json.loads((FIXTURES / "stats.v1.json").read_text("utf-8"))
+# Copy of the producer's contract (schemchuk/producer schema/stats.v1.1.json at 9b2c329,
+# see README there).
+SCHEMA = json.loads((FIXTURES / "stats.v1.1.json").read_text("utf-8"))
 NOW = dt.datetime(2026, 12, 4, 6, 30, tzinfo=dt.UTC)
 SPOKEN = "Jede Woche dasselbe Formular"
 
@@ -35,7 +36,9 @@ class Recorded:
             if self.fail_analytics:
                 return httpx.Response(403, json={"error": "secret detail"})
             video = params["filters"].removeprefix("video==")
-            kind = "totals" if params["dimensions"] == "video" else "curve"
+            kind = {"video": "totals", "insightTrafficSourceType": "traffic"}.get(
+                params["dimensions"], "curve"
+            )
             return httpx.Response(200, json=ANSWERS[kind][video])
         return httpx.Response(404)
 
@@ -102,7 +105,13 @@ def test_recorded_answer_becomes_a_valid_file(root):
         "engaged_views": 260,
         "average_view_percentage": 61.5,
         "average_view_duration_s": 28.0,
+        "likes": 18,
+        "comments": 2,
+        "shares": 3,
+        "subscribers_gained": 1,
     }
+    assert doc["contract"] == "stats/v1.1"
+    assert doc["traffic"] == {"SHORTS": 377, "SUBSCRIBER": 22, "YT_SEARCH": 13}
     ratios = [p["elapsedVideoTimeRatio"] for p in doc["retention"]["points"]]
     assert ratios == [0.01, 0.5, 1.0]
     assert doc["timeline"] == [
@@ -126,6 +135,8 @@ def test_video_without_enough_views_is_not_enough_data_not_zeros(root):
     assert doc["retention"] == {"status": "not_enough_data"}
     assert doc["totals"]["average_view_percentage"] is None
     assert doc["totals"]["average_view_duration_s"] is None
+    # No counts and no traffic from YouTube: left out, never written as zeros.
+    assert "likes" not in doc["totals"] and "traffic" not in doc
 
 
 def test_no_line_text_and_no_token_in_files(root):
