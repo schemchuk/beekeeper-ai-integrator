@@ -21,3 +21,4 @@ No shell, network, MCP or git.
 Jobs that write to him (`intake`, `script`, `edit`) get his own words from his brain
 (`factory/speech.py`, read from `~/.local/share/brain/entries/` at run time, never committed)
 in the prompt, between the instructions and the input (`Job.voice`).
+| `repack` | a new YouTube title and description (German) for a released Short, from the producer's brief (T41) | nothing (the factory releases) |

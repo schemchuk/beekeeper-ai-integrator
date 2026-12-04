@@ -186,3 +186,13 @@ def test_match_needs_one_clear_title():
     assert match("Wenn <Daten> fehlen, hilft Python.", uploads) == uploads[1]
     assert match("Wenn <Daten> fehlen, hilft Python.", uploads + uploads[1:]) is None
     assert match("", uploads) is None
+
+
+def test_a_video_once_found_stays_found_after_a_new_title(root):
+    export(_api(root, Recorded()), root, now=NOW)
+    # an edit (T41) gave the Short a title that no longer starts the post
+    post = root / "out" / "003-vechir-z-sirym" / "post_de.txt"
+    post.write_text("Ein ganz anderer Anfang des Posts, länger als zwölf.\n", encoding="utf-8")
+    result = export(_api(root, Recorded()), root, now=NOW + dt.timedelta(days=1))
+    assert sorted(result.written) == ["AAAAAAAAAA3", "AAAAAAAAAA5"]
+    assert _read(root, "AAAAAAAAAA3")["episode_id"] == "003-vechir-z-sirym"

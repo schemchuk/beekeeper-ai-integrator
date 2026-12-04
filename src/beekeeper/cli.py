@@ -76,6 +76,14 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub.add_parser("factory", help="run the factory bot (systemd user service, docs/factory.md)")
     sub.add_parser("stats", help="write stats/<video>.json (stats/v1) for the producer (T38)")
+    repack = sub.add_parser(
+        "repack", help="ask for a new YouTube title and description of a released Short (T41)"
+    )
+    repack.add_argument("episode", help="released episode, e.g. 005-kobyli-lehshe")
+    what = repack.add_mutually_exclusive_group(required=True)
+    what.add_argument("--brief", help="what the new title and description aim at (<= 300)")
+    what.add_argument("--undo", type=int, metavar="N", help="put back what edit N replaced")
+    repack.add_argument("--reason", required=True, help="the numbers the change rests on")
     clean = sub.add_parser("temp-clean", help="empty ~/Desktop/temp (weekly timer, F7.2)")
     clean.add_argument("--dir", type=Path, default=None, help="folder to empty")
     clean.add_argument("--dry-run", action="store_true", help="only list what would go")
@@ -361,6 +369,22 @@ def cmd_temp_clean(folder: Path | None, dry_run: bool) -> int:
     return 0
 
 
+def cmd_repack(episode: str, brief: str | None, undo: int | None, reason: str) -> int:
+    """Only the request; the factory's worker writes, asks him and releases (T41)."""
+    from beekeeper.factory import repack
+
+    try:
+        if undo:
+            edit = repack.undo(Path("."), episode, undo, reason=reason)
+        else:
+            edit = repack.ask(Path("."), episode, brief=brief or "", reason=reason)
+    except repack.RepackError as e:
+        print(f"beekeeper repack: {e}", file=sys.stderr)
+        return 1
+    print(edit.release_tag)
+    return 0
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
@@ -386,6 +410,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_handoff(args.episode, args.cast, args.out, args.release_at)
     if args.command == "stats":
         return cmd_stats()
+    if args.command == "repack":
+        return cmd_repack(args.episode, args.brief, args.undo, args.reason)
     if args.command == "factory":
         from beekeeper.factory.service import main as factory_main
 
