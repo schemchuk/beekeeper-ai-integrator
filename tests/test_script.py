@@ -55,9 +55,10 @@ class FakeGit:
 
 
 def make_root(tmp_path):
-    """A repo with the cast, three old episodes and two ideas in the queue."""
+    """A repo with the cast, the growth levers, three old episodes and two ideas in the queue."""
     (tmp_path / "characters").mkdir()
     shutil.copy(REPO / "characters/cast.yaml", tmp_path / "characters/cast.yaml")
+    shutil.copy(REPO / "growth.yaml", tmp_path / "growth.yaml")
     for old in ("001-nichnyi-kod", "002-medunko-v-splyachtsi", "003-vechir-z-sirym"):
         (tmp_path / "episodes" / old).mkdir(parents=True)
     queue, _ = Queue().add("Вовчий дуб", "bible/stories/2026-11-27-telegram-5.md", NIGHT)

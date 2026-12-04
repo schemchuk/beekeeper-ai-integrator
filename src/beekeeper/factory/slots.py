@@ -79,9 +79,8 @@ class Slot:
         for key in ("release", "state", "idea"):
             if key not in data:
                 raise StateError(f"{where}: missing '{key}'")
+        # Not checked against today's rhythm: a slot keeps the date it was made with (T40).
         release = load_time(data["release"], f"{where}: release").astimezone(BERLIN)
-        if not is_release_slot(release):
-            raise StateError(f"{where}: {release.isoformat()} is not a release slot")
         try:
             state = State(data["state"])
         except ValueError as e:

@@ -18,3 +18,12 @@ def no_brain_here(monkeypatch, tmp_path_factory, request):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_flavour: run the factory's real flavour check")
+
+
+@pytest.fixture(autouse=True)
+def default_rhythm():
+    """A test that sets the release rhythm (T40) leaves the default behind."""
+    from beekeeper.factory import calendar
+
+    yield
+    calendar.use(calendar.Rhythm())

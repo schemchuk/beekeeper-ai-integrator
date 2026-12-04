@@ -1,0 +1,44 @@
+# Growth levers of the factory (T40, the producer's ADR 013).
+#
+# What moves promotion, in one place: the code reads this file on every run. The producer
+# changes one lever at a time by a PR here and keeps it for a window long enough to judge.
+# `beekeeper growth` fails on a value out of range. The values below are the behaviour of
+# 2026-12-04; empty briefs add nothing to the prompts.
+#
+# Not here: the queue (`factory/queue.yaml`, his stories in his order) and the slots
+# (`factory/slots.yaml`, the state of each release the rhythm below has made). The output
+# contract (3-90 s, 1080x1920, `check.py`, `handoff.py`) is postpilot's, not a lever.
+
+# The release rhythm, Berlin time: weekdays (0 = Monday) and the time (06:00-22:00).
+# A change moves only slots not planned yet; a planned slot keeps its date.
+release:
+  weekdays: [1, 3]
+  time: "08:00"
+
+# Spoken length the script job aims at, in seconds (15-60); a new script's `target_length`
+# must sit inside it.
+length:
+  min_s: 35
+  max_s: 50
+
+# Frame 0 is the cover, held this long before the hook (0.0-1.0 s).
+cover_hold_s: 0.5
+
+# The end card stays at least this long (2-6 s), longer when its text needs it.
+end_card_s: 3.0
+
+# Hashtags a new script's `post` carries (inside 3-5, the episode file's own bounds).
+hashtags:
+  min: 3
+  max: 5
+
+# Briefs to the script and edit jobs (at most 300 characters each, one paragraph). A brief
+# says what to aim at; the lines, titles and posts stay the jobs' own (the brain is law).
+briefs:
+  hook: ""
+  structure: ""
+  ending: ""
+  loop: ""
+  title: ""
+  cover: ""
+  description: ""
