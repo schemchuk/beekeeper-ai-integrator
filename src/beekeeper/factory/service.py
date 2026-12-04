@@ -55,6 +55,7 @@ from .intake import Intake
 from .production import Production, is_stop
 from .queuechat import QueueChat, View, is_show
 from .repack import Repack
+from .reply import Replies
 from .review import NOTHING_OPEN, Review, is_approve
 from .script import Scripts
 from .telegram import Telegram, TelegramError, Update
@@ -129,9 +130,11 @@ class Factory:
         production: Production | None = None,
         handover: Handover | None = None,
         repack: Repack | None = None,
+        replies: Replies | None = None,
     ) -> None:
         self.bot = bot
         self.repack = repack
+        self.replies = replies
         self.handover = handover
         self.review = review
         self.production = production
@@ -183,6 +186,8 @@ class Factory:
             self.submit(Job(f"voice {update.update_id}", lambda: self.save_voice(update)))
         elif update.kind == "button" and self.repack and update.data.startswith("e:"):
             self.submit(Job(f"button {update.data}", lambda: self.press_edit(update)))
+        elif update.kind == "button" and self.replies and update.data.startswith("c:"):
+            self.submit(Job(f"button {update.data}", lambda: self.press_reply(update)))
         elif update.kind == "button" and self.queue_chat and update.data.startswith("q:"):
             self.submit(Job(f"button {update.data}", lambda: self.press(update)))
         elif update.kind == "button":
@@ -307,6 +312,12 @@ class Factory:
         """An edit button (T41): answer the spinner, drop the buttons, then act."""
         assert self.repack is not None
         toast = self.repack.press(update.data, update.message_id, self.clock())
+        self.bot.answer_button(update.callback_id, toast)
+
+    def press_reply(self, update: Update) -> None:
+        """A reply button (T42): answer the spinner, then act."""
+        assert self.replies is not None
+        toast = self.replies.press(update.data, update.message_id, self.clock())
         self.bot.answer_button(update.callback_id, toast)
 
     def submit(self, job: Job) -> None:
@@ -467,6 +478,8 @@ def main() -> int:
         levers.tick()
         handlers = [git.retry, levers.tick, scripts.tick, review.tick, production.tick]
         handlers.append(factory.repack.tick)
+        factory.replies = Replies(Brain(root), send=bot.send_message, root=root)
+        handlers.append(factory.replies.tick)
         factory.tick_handlers += handlers
         signal.signal(signal.SIGTERM, factory.stop)
         signal.signal(signal.SIGINT, factory.stop)
