@@ -37,3 +37,14 @@ slots:
   messages:
     script: 55
     reel: 67
+- release: '2026-12-08T08:00:00+01:00'
+  state: scripted
+  idea:
+    id: 3
+    title: Дуля з маком
+    source: bible/stories/2026-11-29-telegram-810669374.md
+    added: '2026-11-29T13:23:42.735874+01:00'
+  episode: 006-dulya-z-makom
+  times:
+    planned: '2026-12-05T02:07:20.871982+01:00'
+    scripted: '2026-12-05T02:07:20.871982+01:00'
