@@ -55,3 +55,14 @@ slots:
   messages:
     script: 79
     reel: 84
+- release: '2026-12-10T08:00:00+01:00'
+  state: scripted
+  idea:
+    id: 4
+    title: Чужий медок
+    source: bible/stories/2026-12-02-telegram-810669377.md
+    added: '2026-12-02T18:28:59.754945+01:00'
+  episode: 007-chuzhyi-medok
+  times:
+    planned: '2026-12-07T02:07:22.278001+01:00'
+    scripted: '2026-12-07T02:07:22.278001+01:00'

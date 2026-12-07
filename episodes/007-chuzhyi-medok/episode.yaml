@@ -1,0 +1,124 @@
+# Episode 007: Чужий медок / Fremder Honig
+# Draft v1, 2026-12-07, from idea 16 (bible/ideas.md, story 2026-12-02-telegram-810669377).
+# Built on the folk saying about someone else's honey, shaped, not pasted: a slick "partner"
+# wants Pylyp's script to sell under his own logo and pays in "visibility"; Medunko eyes the
+# winter honey store in his sleep. Pylyp keeps the code under the hive lid: a demo that runs on
+# his side and signs every report with his name. Ask straight and you get a spoonful, with a licence.
+# IT pain: your work resold under someone else's logo, "Sichtbarkeit" instead of a fee.
+# Season: early winter, the hive is closed, the honey sits in the store-room; Isegrim visits
+# in the evening, Medunko sleeps in his den, Bsinka reviews remotely.
+# Slot: Thursday 2026-12-10 08:00 Europe/Berlin. Waits for Volodymyr's edits.
+id: "007"
+slug: chuzhyi-medok
+season: winter
+target_length: 40-50 s
+release: "2026-12-10T08:00:00+01:00"
+title:
+  ua: "Чужий медок"
+  de: "Fremder Honig"
+seed: "Idea 16 (bible/ideas.md): a slick partner eyes Pylyp's automation to sell as his own, Medunko eyes the winter honey; Pylyp keeps both under the lid; source bible/stories/2026-12-02-telegram-810669377.md"
+
+cover:
+  who: [pylyp, siryi]
+  monitor:
+    ua: "«Надішліть нам ваш скрипт.\nПродамо під нашим логотипом.»"
+    de: "„Schicken Sie uns Ihr Skript.\nWir verkaufen es mit unserem Logo.“"
+
+post:
+  hook:
+    ua: "«Надішліть нам ваш скрипт, продаватимемо під нашим логотипом. Вам — видимість.» Знайомо?"
+    de: "„Schicken Sie uns Ihr Skript, wir verkaufen es mit unserem Logo. Sie bekommen Sichtbarkeit.“ Kennen Sie das?"
+  grain:
+    ua: "Показуйте результат, а не код: демо працює у вашому середовищі, а кожен звіт несе ваше ім'я. Код виходить з дому лише з письмовою ліцензією. Хто справді хоче купити, той підпише."
+    de: "Zeigen Sie das Ergebnis, nicht den Quellcode: Die Demo läuft in Ihrer eigenen Umgebung, jeder Bericht trägt Ihren Namen. Code verlässt das Haus nur mit schriftlicher Lizenz. Wer wirklich kaufen will, unterschreibt."
+  question:
+    ua: "Чи бачили ви колись свою роботу під чужим логотипом?"
+    de: "Haben Sie Ihre Arbeit schon einmal unter fremdem Logo gesehen?"
+  offer:
+    ua: "Звіти, що щотижня збираються вручну? Напишіть мені, покажу демо."
+    de: "Berichte, die jede Woche von Hand entstehen? Schreiben Sie mir, ich zeige Ihnen eine Demo."
+  hashtags: [Automatisierung, Digitalisierung, Freelancing, Mittelstand]
+
+# Shots are hints for the animation; the voice lines drive the timing.
+scenes:
+  hut: "Pylyp's hut on a winter evening, snow outside, the closed hives under snow seen through the window, a shelf of honey jars by the store-room door with a small padlock, laptop with a mail inbox, a teapot with herbal tea and dried herbs on the table"
+  den: "Medunko's den in deep snow, the bear asleep in his nightcap, sucking his paw, a soft snore, a dream bubble with a honey jar"
+
+lines:
+  - shot: {scene: hut, camera: monitor, at: hook}
+    onscreen:
+      ua: "Тема: Партнерство 🤝\nВаш скрипт + наш логотип. Вам — видимість."
+      de: "Betreff: Partnerschaft 🤝\nIhr Skript + unser Logo. Sie bekommen Sichtbarkeit."
+    sfx: keyboard
+    action: "A mail opens; a shiny foreign logo slides over Pylyp's script and stamps itself on top. Hook: works without sound."
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "reads the screen with a cup of herbal tea, straight back, one brow up"}
+    ua: "«Ваш скрипт, наш логотип, вам — видимість». Яка щедрість."
+    de: "„Ihr Skript, unser Logo, für Sie Sichtbarkeit.“ Wie großzügig."
+
+  - who: siryi
+    shot: {scene: hut, camera: medium, action: "leans in at the door, snow on his postman cap, peeks at the logo on the screen"}
+    ua: "Добрий вечір. Змалював дядя на себе глядя: робота твоя, а підпис — його."
+    de: "Guten Abend. Abgemalt und den eigenen Namen druntergesetzt: Die Arbeit ist deine, die Unterschrift seine."
+    flavour: "folk:01M8K467G4P8EKWKB1T31S3WYX"
+    note: "A type, never a recognisable person or company"
+
+  - who: pylyp
+    shot: {scene: hut, camera: close-up, action: "deadpan to camera, taps the foreign logo with a honey dipper"}
+    ua: "Цяця, цяця — та й у кишеню. Мед хвалять, а банку вже до себе тягнуть."
+    de: "Hübsch, hübsch, und ab in die eigene Tasche. Sie loben den Honig und ziehen das Glas schon zu sich."
+    flavour: "folk:01M8K467GHMAMJH5N6WYWF8C8D"
+
+  - who: bzynka
+    shot: {scene: hut, camera: monitor, action: "pops up on the laptop screen in her visor, arms crossed"}
+    ua: "Ще корова води не пила, а він уже з нашим медом на ярмарку."
+    de: "Der verkauft den Honig, bevor die Biene überhaupt ausgeflogen ist."
+    flavour: his
+    note: "DE keeps the picture of running ahead, told with the bee instead of the cow"
+
+  - who: medunko
+    shot: {scene: den, camera: close-up, action: "asleep, sucks his paw, raises the other paw for 'Good day' without waking, the dream jar floats closer"}
+    ua: "Добрий день... що побачив — те й моє... медок..."
+    de: "Guten Tag... was ich seh', ist meins... Honig... Met..."
+    flavour: "folk:01M8K467GHMAMJH5N6WYWF8C8E"
+    note: "Winter: he sleeps; even in his sleep he eyes the honey store"
+
+  - who: pylyp
+    shot: {scene: hut, camera: close-up, action: "ironic smile, sets the cup down"}
+    ua: "Платити «видимістю» — це водити мене, як гусака на мотузочку. А я не гусак."
+    de: "Mit „Sichtbarkeit“ bezahlen heißt: mich an die kurze Leine nehmen. Nur trage ich kein Halsband."
+    flavour: his
+    note: "DE: 'an der kurzen Leine' is control, the right German twin of the goose on a string"
+
+  - who: pylyp
+    shot: {scene: hut, camera: over-the-shoulder, action: "fast typing montage: a demo link appears, a report builds itself and signs 'Philipp' in the corner, the code folder slides under a hive lid with a small padlock"}
+    ua: "Провидіння саме підказує: демо крутиться на моєму сервері, кожен звіт сам підписується «Пилип», а код — під кришкою вулика."
+    de: "Die Vorsehung weiß Rat: Die Demo läuft auf meinem Server, jeder Bericht unterschreibt sich selbst mit „Philipp“, und der Code bleibt unterm Stockdeckel."
+    flavour: his
+    note: "Lofty register about plain routine (his 'дуже стильно'); the situation calls for automation, never a bare \"I'll automate\" (2026-11-25)"
+    sfx: keyboard
+
+  - shot: {scene: hut, camera: monitor, action: "the reply mail goes out with a demo link; the foreign logo slides off the report"}
+    onscreen:
+      ua: "Демо 🔗 працює · звіт: «зроблено Пилипом»\nКод: 🔒 під кришкою"
+      de: "Demo 🔗 läuft · Bericht: „gebaut von Philipp“\nCode: 🔒 unterm Deckel"
+
+  - who: pylyp
+    shot: {scene: hut, camera: phone, action: "the phone buzzes, a short reply on the screen"}
+    ua: "Відповіли: «Ми думали, між партнерами все спільне». Не ти б казав, не я б слухав."
+    de: "Antwort: „Wir dachten, unter Partnern teilt man alles.“ Das sagt ja der Richtige."
+    flavour: "folk:01M8K467E2RCZGPNDEXAC35ERP"
+    note: "DE turns the folk saying into the everyday German retort"
+    sfx: phone-buzz
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "puts the lid on a honey jar, pours the wolf more herbal tea, ironic smile to camera"}
+    ua: "Хто роток на чужий медок роздзявив — тому кришка. А хто просить по-людськи — тому ложка. З ліцензією."
+    de: "Wer nach fremdem Honig schnappt, kriegt eins auf den Deckel. Wer höflich fragt, kriegt einen Löffel. Mit Lizenz."
+    flavour: his
+    note: "The saying of the story, shaped as the punchline; DE: 'eins auf den Deckel kriegen' plays on the hive lid"
+
+end_card:
+  ua: "Цей мультик зібрав мій власний пайплайн: Python · TTS · Remotion. Рутину беру на себе, вам лишаю квітуче поле."
+  de: "Diesen Cartoon hat meine eigene Pipeline gebaut: Python · TTS · Remotion. Die Routine übernehme ich, Ihnen bleibt das blühende Feld."
