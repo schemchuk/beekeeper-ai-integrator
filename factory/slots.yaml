@@ -57,7 +57,7 @@ slots:
     script: 79
     reel: 84
 - release: '2026-12-10T08:00:00+01:00'
-  state: handed_off
+  state: released
   idea:
     id: 4
     title: Чужий медок
@@ -71,6 +71,7 @@ slots:
     accepted: '2026-12-09T07:05:38.126785+01:00'
     built: '2026-12-09T08:32:41.336908+01:00'
     handed_off: '2026-12-09T09:43:41.449895+01:00'
+    released: '2026-12-10T08:13:42.418207+01:00'
   messages:
     script: 85
     reel: 93
