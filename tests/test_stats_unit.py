@@ -25,3 +25,10 @@ def test_the_limit_window_ends_before_tomorrows_timer_start():
     # next day's timer start could count the first start of today and be refused.
     window = int(_unit("beekeeper-stats.service")["Unit"]["StartLimitIntervalSec"].rstrip("h"))
     assert 6 < window < 24
+
+
+def test_the_run_waits_for_dns_before_it_starts():
+    # `After=network-online.target` does nothing in a user unit, so the unit waits itself.
+    service = _unit("beekeeper-stats.service")["Service"]
+    assert "getent hosts www.googleapis.com" in service["ExecStartPre"]
+    assert "timeout 600" in service["ExecStartPre"]

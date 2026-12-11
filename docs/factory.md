@@ -45,6 +45,10 @@ episode whose Short is on the main channel "shemchuk": the Short's title must st
 first line of `out/<episode>/post_de.txt`, so his own videos stay out. It reads
 `YOUTUBE_ANALYTICS_*` (read-only consent, producer H3) and `YOUTUBE_API_KEY` from `.env`.
 
+Before each start the unit waits up to 10 minutes for DNS (`ExecStartPre`, `getent hosts
+www.googleapis.com`): a user unit cannot order itself after the system's `network-online.target`,
+so the wait lives in the unit. If the wait runs out, the start fails and the retry below applies.
+
 If a run fails (the network blinked, `ConnectError`), systemd starts it again an hour later:
 `Restart=on-failure`, `RestartSec=1h`, at most 7 starts in 23 hours (the timer's start and 6
 retries, 07:30 .. 13:30 Berlin; T43). After the 7th failure the unit stays failed and the
