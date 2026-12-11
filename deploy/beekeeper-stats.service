@@ -7,12 +7,14 @@
 # refused by the limit. After the 7th failure the unit stays failed until the next timer.
 [Unit]
 Description=Beekeeper AI Integrator: stats/v1 export
-After=network-online.target
 StartLimitIntervalSec=23h
 StartLimitBurst=7
 
 [Service]
 Type=oneshot
+# A user unit cannot order itself after the system's network-online.target, so wait for DNS
+# here: up to 10 minutes. If it never answers the start fails and the retry below takes over.
+ExecStartPre=/usr/bin/timeout 600 /bin/sh -c 'until getent hosts www.googleapis.com >/dev/null; do sleep 15; done'
 WorkingDirectory=%h/VS_Code_projects/beekeeper-ai-integrator
 ExecStart=%h/VS_Code_projects/beekeeper-ai-integrator/.venv/bin/beekeeper stats
 Restart=on-failure
