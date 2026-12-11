@@ -1,10 +1,19 @@
 # systemd user unit: daily stats/v1 export for the producer (T38). Started by
 # beekeeper-stats.timer. Install: see docs/factory.md. %h is the home folder.
+#
+# T43: if the run fails (the network blinked: ConnectError), try again in an hour. At most
+# 7 starts in a window: the timer's start plus 6 retries, 07:30 .. 13:30 Berlin. The window
+# is 23 hours, not 24, so tomorrow's timer start (24 hours after today's first) is never
+# refused by the limit. After the 7th failure the unit stays failed until the next timer.
 [Unit]
 Description=Beekeeper AI Integrator: stats/v1 export
 After=network-online.target
+StartLimitIntervalSec=23h
+StartLimitBurst=7
 
 [Service]
 Type=oneshot
 WorkingDirectory=%h/VS_Code_projects/beekeeper-ai-integrator
 ExecStart=%h/VS_Code_projects/beekeeper-ai-integrator/.venv/bin/beekeeper stats
+Restart=on-failure
+RestartSec=1h
