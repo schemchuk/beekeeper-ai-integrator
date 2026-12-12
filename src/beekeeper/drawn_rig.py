@@ -1,7 +1,8 @@
 """The drawn rig: `characters/drawn/rig.drawn.yaml` and the hero SVGs it names (spec F8, ADR 013,
 docs/art/drawn-style.md; T45). `load` fails by name on a missing joint; `problems` lists what a
-drawn build cannot use (a missing file, part id, face part, movement). Upright heroes only so
-far; the flyer (T46) and the quadruped (T47) add their own parts when they are drawn.
+drawn build cannot use (a missing file, part id, face part, movement). Upright heroes (T45) and
+the flyer (T46, `flies: true`: wings beating on their own loop, `fly` instead of `walk`, a ground
+shadow, no legs); the quadruped (T47) adds its own parts when it is drawn.
 """
 
 import re
@@ -15,6 +16,8 @@ PARTS = ("leg-back", "arm-back", "body", "head", "leg-front", "arm-front")
 SHINS = ("shin-back", "shin-front")
 FACE = ("eyes-open", "eyes-closed", "mouth-closed", "mouth-open", "mouth-wide")
 LEGS = ("leg-front", "leg-back")
+FLYER_PARTS = ("wing-back", "wing-front", "arm-back", "body", "head", "arm-front")
+WINGS = ("wing-front", "wing-back")
 
 
 class RigError(Exception):
@@ -27,11 +30,20 @@ def _point(where: str, value) -> None:
         raise RigError(f"{where} is not a point [x, y]")
 
 
-def _joints(where: str, view: dict) -> None:
+def _joints(where: str, view: dict, flies: bool = False) -> None:
     for name in ("neck", "front", "back"):
         if name not in view:
             raise RigError(f"{where}.{name} is missing")
         _point(f"{where}.{name}", view[name])
+    if flies:
+        if "legs" in view:
+            raise RigError(f"{where}.legs: a flyer has no legs")
+        points = view.get("points")
+        for wing in WINGS:
+            if not isinstance(points, dict) or "pivot" not in (points.get(wing) or {}):
+                raise RigError(f"{where}.points.{wing}.pivot is missing")
+            _point(f"{where}.points.{wing}.pivot", points[wing]["pivot"])
+        return
     legs = view.get("legs")
     if not isinstance(legs, dict):
         raise RigError(f"{where}.legs is missing")
@@ -51,9 +63,10 @@ def load(root: Path) -> dict:
     if not isinstance(rig, dict) or not isinstance(rig.get("heroes"), dict):
         raise RigError(f"{DRAWN_RIG}: needs `heroes`")
     for hero, data in rig["heroes"].items():
-        _joints(hero, data)
+        flies = bool(data.get("flies"))
+        _joints(hero, data, flies)
         for name, view in (data.get("views") or {}).items():
-            _joints(f"{hero}.views.{name}", view)
+            _joints(f"{hero}.views.{name}", view, flies)
     return rig
 
 
@@ -79,6 +92,10 @@ def problems(root: Path) -> list[str]:
             keys = [set(p) for p in cycle.get("phases") or []]
             if not keys or any(k != keys[0] for k in keys):
                 found.append(f"{hero}: cycle {name} needs phases with the same fields")
+        flies = bool(data.get("flies"))
+        if flies:
+            found += _flyer_problems(hero, data)
+        parts = FLYER_PARTS if flies else PARTS
         for name, view in views(data).items():
             svg_path = root / view["svg"]
             if not svg_path.exists():
@@ -86,16 +103,131 @@ def problems(root: Path) -> list[str]:
                 continue
             svg = svg_path.read_text(encoding="utf-8")
             ids = _ids(svg)
-            need = PARTS + (SHINS if data.get("knees") else ())
+            need = parts + (SHINS if data.get("knees") else ()) + (("shadow",) if flies else ())
             lacking = [p for p in need if p not in ids]
             if lacking:
                 found.append(f"{hero} ({name}): {view['svg']} lacks part ids {', '.join(lacking)}")
-            order = [i for i in ids if i in PARTS]
-            if not lacking and order != list(PARTS):
+            order = [i for i in ids if i in parts]
+            if not lacking and order != list(parts):
                 found.append(f"{hero} ({name}): parts are not back to front ({', '.join(order)})")
+            legs = [i for i in ids if i.startswith(("leg", "shin"))]
+            if flies and legs:
+                found.append(f"{hero} ({name}): a flyer has no legs ({', '.join(legs)})")
             head = re.search(r'<g id="head".*?(?=<g id="(?:leg|shin|arm)-front")', svg, re.S)
             face = FACE if name != "back" else ()
             missing_face = [p for p in face if not head or f'id="{p}"' not in head.group(0)]
             if missing_face:
                 found.append(f"{hero} ({name}): head lacks {', '.join(missing_face)}")
     return found
+
+
+def _flyer_problems(hero: str, data: dict) -> list[str]:
+    """A flyer (A-fly) lists `fly` and never `walk`; each wing beats on its own looped movement,
+    in every view, and that movement turns the wing."""
+    found = []
+    moves = data.get("moves") or []
+    if "fly" not in moves or "fly" not in (data.get("cycles") or {}):
+        found.append(f"{hero}: a flyer lists the movement fly and its cycle")
+    if "walk" in moves or "walk" in data or "walk" in (data.get("cycles") or {}):
+        found.append(f"{hero}: a flyer has no walk; it flies (move fly)")
+    for name, view in views(data).items():
+        cycles = {**(data.get("cycles") or {}), **(view.get("cycles") or {})}
+        for wing in WINGS:
+            own = ((view.get("points") or {}).get(wing) or {}).get("own")
+            if own is None:
+                found.append(f"{hero} ({name}): {wing} has no own movement (its wing beat)")
+            elif own not in cycles:
+                found.append(f"{hero} ({name}): {wing} beats with {own}, which is not a cycle")
+            elif not any(wing in phase for phase in cycles[own].get("phases") or []):
+                found.append(f"{hero} ({name}): {own} does not turn {wing}")
+    return found
+
+
+# ---- the hero as assembly reads it (assets/v1.5) ----------------------------------------------
+
+POSES = ("idle", "talking", "point", "shrug", "laugh")  # what remotion-2d draws as a pose
+
+
+def _parts(data: dict) -> list[str]:
+    if data.get("flies"):
+        return list(FLYER_PARTS)
+    if data.get("knees"):
+        return [
+            "leg-back",
+            "shin-back",
+            "arm-back",
+            "body",
+            "head",
+            "leg-front",
+            "shin-front",
+            "arm-front",
+        ]
+    return list(PARTS)
+
+
+def _asset_rig(rig: dict, data: dict, view: dict) -> dict:
+    out = {
+        "viewbox": rig["viewbox"],
+        "neck": view["neck"],
+        "front": view["front"],
+        "back": view["back"],
+    }
+    head_width = view.get("head_width", data.get("head_width"))
+    if head_width:
+        out["head_width"] = head_width
+    points = {part: dict(joints) for part, joints in (view.get("points") or {}).items()}
+    for leg, joints in (view.get("legs") or {}).items():
+        points[leg] = {"pivot": joints["hip"], "knee": joints["knee"]}
+        if data.get("knees"):
+            points[leg.replace("leg", "shin")] = {"parent": leg, "pivot": joints["knee"]}
+    if points:
+        out["points"] = points
+    return out
+
+
+def _moves(data: dict, view: dict) -> dict:
+    moves = {
+        name: {"cycle": c["cycle"], "phases": c["phases"]}
+        for name, c in (data.get("cycles") or {}).items()
+    }
+    moves.update(
+        {
+            name: {"cycle": c["cycle"], "phases": c["phases"]}
+            for name, c in (view.get("cycles") or {}).items()
+        }
+    )
+    walk = view.get("walk", data.get("walk"))
+    if walk:
+        moves["walk"] = {"cycle": walk["cycle"], "phases": walk["phases"]}
+    return moves
+
+
+def asset_hero(rig: dict, hero_id: str, svg_of=lambda path: path) -> dict:
+    """One hero of the drawn rig as an `assets/v1.5` hero for assembly: its parts, points (a
+    leg's hip and knee, a shin following its leg, a wing's root and its own beat), movements and
+    views. `svg_of` maps the rig's SVG paths to the paths the assets file names."""
+    data = rig["heroes"][hero_id]
+    hero = {
+        "id": hero_id,
+        "svg": svg_of(data["svg"]),
+        "rig": {**_asset_rig(rig, data, data), "blink": data.get("blink", 0)},
+        "parts": _parts(data),
+        "moves": _moves(data, data),
+        "poses": [m for m in data.get("moves") or [] if m in POSES],
+        "source": rig["rights"]["source"],
+        "licence": rig["rights"]["licence"],
+        "commercial": rig["rights"]["commercial"],
+        "ai_generated": rig["rights"]["ai_generated"],
+    }
+    if data.get("views"):
+        hero["facing"] = "front"
+        hero["views"] = {
+            name: {
+                "svg": svg_of(view["svg"]),
+                "rig": _asset_rig(rig, data, view),
+                "parts": _parts(data),
+                "moves": _moves(data, view),
+            }
+            for name, view in data["views"].items()
+        }
+    return hero

@@ -55,6 +55,8 @@ Every SVG has groups `eyes-open/eyes-closed`, `mouth-closed/-open/-wide`, `brows
   cyber monocle.
   Drawn style (T45, from his photo of 2026-12-12): the same marks, plus a long grey moustache.
 - Бзинька: round honey bee with a pink visor, cyan LED antennae, headset mic (the reviewer).
+  Drawn style (T46): the same marks, small (a fifth of Pylyp's height), hovering at his
+  shoulder; she never walks, her wings beat all the time.
 - Медунко: big brown bear, winter nightcap with pompom, cyan scarf, paw raised for "Добрий день".
 - Сірий: lean old wolf, postman cap with an envelope badge, mailbag with a letter, notched ear,
   grey bushy brow, sly half-closed eye.
