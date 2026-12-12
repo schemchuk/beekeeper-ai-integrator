@@ -5,9 +5,11 @@
 # leg-back, shin-back, arm-back, body, head (holding eyes-open, eyes-closed, mouth-closed,
 # mouth-open, mouth-wide and what turns with the head), leg-front, shin-front, arm-front.
 # Heroes join as they are drawn: T45 Пилип, T46 Бзинька, T47 Медунко, Сірий, Колючка.
+# A flyer (`flies: true`, Бзинька) has no legs: the shadow, wings, arms, body and head instead,
+# her wing roots as `points.<wing>.pivot`.
 
 adapter: remotion-2d
-draws: [idle, talking, point, shrug, laugh, walk, wave, sit, carry, look_around, hands_on_hips, head_shake, typing]
+draws: [idle, talking, point, shrug, laugh, walk, wave, sit, carry, look_around, hands_on_hips, head_shake, typing, fly]
 
 viewbox: [300, 400]
 
@@ -144,3 +146,91 @@ heroes:
             - {leg-front: 0, leg-back: 0, arm-front: 2, arm-back: -2, lift: 6, sway: 0}
             - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 4, lift: 0, sway: -1}
             - {leg-front: 0, leg-back: 0, arm-front: -2, arm-back: 2, lift: 6, sway: 0}
+
+  # Бзинька flies (assembly's flying hero, A-fly): no legs, so no walk; `fly` is a small bob of
+  # the whole hero, played while she hovers and while she flies across; the wings beat on their
+  # own loop (`flap`, named by `points.<wing>.own`) all the time. Her ground `shadow` stays on
+  # the ground. Parts back to front: shadow, wing-back, wing-front, arm-back, body, head,
+  # arm-front; the antennae, visor and headset mic sit inside `head`.
+  bzynka:
+    flies: true
+    svg: characters/drawn/bzynka.svg
+    height: 74  # canvas units from the bottom of her body to the LEDs (one scale for all, T47)
+    colours:  # from characters/bzynka.svg; the LEDs in the shared monitor cyan
+      body: '#ffc44d'
+      head: '#ffd56e'
+      stripes: '#1f1a33'
+      wings: '#e9f6ff'
+      visor: '#ff4fa3'
+      leds: '#3fd0e0'
+      mic: '#2b2b3d'
+    neck: [150, 170]
+    front: [167, 182]
+    back: [133, 182]
+    head_width: 44  # the antennae make her head wider than 0.7 of the neck height
+    points:
+      wing-front: {pivot: [160, 172], own: flap}
+      wing-back: {pivot: [140, 172], own: flap}
+    blink: 11
+    moves: [idle, talking, point, shrug, laugh, wave, look_around, head_shake, fly]
+    cycles:
+      # the wings: a fast beat, mirrored, five beats a second at 30 fps
+      flap:
+        cycle: 6
+        phases:
+          - {wing-front: -34, wing-back: 34}
+          - {wing-front: 18, wing-back: -18}
+      # hovering and flying: a small bob of the whole bee, the head nodding with it
+      fly:
+        cycle: 36
+        phases:
+          - {lift: 0, head: 0}
+          - {lift: 5, head: 2}
+          - {lift: 8, head: 0}
+          - {lift: 5, head: -2}
+      wave:
+        cycle: 18
+        phases:
+          - {arm-front: -130, head: 3}
+          - {arm-front: -160, head: 4}
+          - {arm-front: -130, head: 3}
+          - {arm-front: -100, head: 2}
+      look_around:
+        cycle: 60
+        phases:
+          - {turn: -1, head: -4}
+          - {turn: 0, head: 0}
+          - {turn: 1, head: 4}
+          - {turn: 0, head: 0}
+      head_shake:
+        cycle: 12
+        phases:
+          - {turn: 0, head: 0}
+          - {turn: -0.8, head: -3}
+          - {turn: 0, head: 0}
+          - {turn: 0.8, head: 3}
+    # `side` looks right (mirrored to fly left); `back` flies away. Same part ids, own points;
+    # in the side view both wings lie on her back and beat together.
+    views:
+      side:
+        svg: characters/drawn/bzynka-side.svg
+        neck: [160, 168]
+        front: [158, 182]
+        back: [154, 182]
+        points:
+          wing-front: {pivot: [148, 170], own: flap}
+          wing-back: {pivot: [143, 169], own: flap}
+        cycles:
+          flap:
+            cycle: 6
+            phases:
+              - {wing-front: 30, wing-back: 24}
+              - {wing-front: -16, wing-back: -12}
+      back:
+        svg: characters/drawn/bzynka-back.svg
+        neck: [150, 170]
+        front: [167, 182]
+        back: [133, 182]
+        points:
+          wing-front: {pivot: [160, 172], own: flap}
+          wing-back: {pivot: [140, 172], own: flap}

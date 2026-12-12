@@ -39,7 +39,10 @@ reads it before T45 starts.
 - **Special rigs.**
   - Бзинька flies (needs A-fly): no `leg*` parts; `wing-back` and `wing-front` with a `pivot`,
     beating as an `own` movement; `fly` instead of `walk`; a ground `shadow` group. Antennae
-    and the headset mic sit inside `head`.
+    and the headset mic sit inside `head`. Drawn (T46): back to front `shadow`, `wing-back`,
+    `wing-front`, `arm-back`, `body`, `head`, `arm-front` (both wings behind her body, little
+    arms for `wave` and `point`); `flies: true` in the rig, wing roots in `points`, `flap` a
+    fast beat (6 frames), `fly` a small bob; the side view beats both wings together.
   - Колючка walks on four legs (assembly's quadruped): `leg-front-a/b`, `leg-back-a/b`, the
     spines in `body`, `head` with `muzzle`.
   - Сірий holds his postbag: `bag` with `parent: arm-back`, so it stays in the hand.
@@ -62,7 +65,9 @@ reads it before T45 starts.
 - **Pylyp from his photo** (T45): asked when T45 starts, used as a reference only, kept outside
   git (never in the repo, never in a commit). Drawn in code by `tools/drawn_heroes.py` (as the
   scenes: flat shapes, the files tested against the tool); `--sheet` writes
-  `art/drawn/sheets/<id>.png` with every view and movement. From the photo of 2026-12-12 he
+  `art/drawn/sheets/<id>.png` with every view and movement (a small hero shown bigger there).
+  `tools/drawn_clip.py` renders a short clip of the drawn heroes on the drawn apiary through
+  assembly (heroes as `assets/v1.5` by `beekeeper.drawn_rig.asset_hero`), for him to look at. From the photo of 2026-12-12 he
   has a long grey moustache; the photo lives in `~/.local/share/beekeeper/reference/`.
 
 ## Locations

@@ -1,5 +1,5 @@
 # ruff: noqa: E501
-"""The drawn heroes (spec F8, ADR 013, docs/art/drawn-style.md; T45 Пилип, T46-T47 the others).
+"""The drawn heroes (spec F8, ADR 013, docs/art/drawn-style.md; T45 Пилип, T46 Бзинька, T47 the others).
 
     uv run --with cairosvg python tools/drawn_heroes.py           # characters/drawn/<id>[-side|-back].svg
     uv run --with cairosvg python tools/drawn_heroes.py --sheet   # also art/drawn/sheets/<id>.png
@@ -10,8 +10,10 @@ body, head, leg-front, arm-front), the legs cut at the knee into `shin-back` / `
 so a movement bends them (sit), one warm brown outline of 3 units, flat fills with one shade
 tone. Pylyp keeps the marks of his classic SVG (straw hat with the red-black band, the cyan
 veil, the pink cyber monocle, the grey sweater with the knitted front); his face is drawn from
-his photo, which stays outside git (~/.local/share/beekeeper/reference/). The joints here are
-the ones in `characters/drawn/rig.drawn.yaml`; a test holds the two together. No randomness.
+his photo, which stays outside git (~/.local/share/beekeeper/reference/). Бзинька flies: no
+legs, a ground shadow, both wings behind her body turning round their roots, her visor, LED
+antennae and headset mic in `head`. The joints here are the ones in
+`characters/drawn/rig.drawn.yaml`; a test holds the two together. No randomness.
 """
 
 from __future__ import annotations
@@ -362,7 +364,182 @@ def knees(svg: str, y: float) -> str:
     return re.sub(r"(<svg[^>]*>)", r"\1\n<defs>" + "".join(defs) + "</defs>", svg, count=1)
 
 
-DRAWN = {"pylyp": pylyp}
+# ---- Бзинька ----------------------------------------------------------------------------------
+
+# Her own colours, from characters/bzynka.svg; the LEDs in the shared monitor cyan.
+BEE, BEE_SHADE = "#ffc44d", "#e9a92e"
+BEE_HEAD, BEE_HEAD_SHADE = "#ffd56e", "#ecbd4f"
+STRIPE = "#1f1a33"
+WING, WING_VEIN = "#e9f6ff", "#b9d3e6"
+VISOR = "#ff4fa3"
+MIC = "#2b2b3d"
+BEE_COLOURS = {"body": BEE, "head": BEE_HEAD, "stripes": STRIPE, "wings": WING, "visor": VISOR, "leds": CYAN, "mic": MIC}
+
+# Her skeleton (canvas units): about 70 tall, hovering at Pylyp's shoulder, the body centre near
+# y = 180; no legs, a ground shadow under her on y = 397.
+BEE_TOP = 126  # the top of the LEDs on her antennae
+BEE_BOTTOM = 200  # the bottom of her body
+BEE_PIVOTS = {  # wing roots, per view: (wing-front, wing-back)
+    "front": ((160, 172), (140, 172)),
+    "side": ((148, 170), (143, 169)),
+    "back": ((160, 172), (140, 172)),
+}
+
+
+def bee_joints(view: str) -> dict:
+    """Her rig points: `neck`, the shoulders of her little arms, the wing roots (pivots)."""
+    side = view == "side"
+    wf, wb = BEE_PIVOTS[view]
+    return {
+        "neck": [160, 168] if side else [150, 170],
+        "front": [158, 182] if side else [167, 182],
+        "back": [154, 182] if side else [133, 182],
+        "points": {"wing-front": {"pivot": list(wf), "own": "flap"}, "wing-back": {"pivot": list(wb), "own": "flap"}},
+    }
+
+
+def bee_wing(root: tuple[float, float], out: int, side: bool, shade: bool = False) -> str:
+    """A translucent wing from its root, up and out (`out` +1 right, -1 left); in the side view
+    both wings lie back, up and to the left."""
+    x, y = root
+    o = -1 if side else out
+    tip, far, low = (x + 26 * o, y - 32), (x + 38 * o, y - 22), (x + 30 * o, y - 4)
+    fill = WING_VEIN if shade else WING
+    path = (
+        f"M{f(x)} {f(y)} Q{f(x + 4 * o)} {f(y - 26)} {f(tip[0])} {f(tip[1])} "
+        f"Q{f(far[0] + 4 * o)} {f(far[1] - 10)} {f(far[0])} {f(far[1])} Q{f(low[0] + 4 * o)} {f(low[1] + 6)} {f(x)} {f(y + 4)} Z"
+    )
+    vein = f"M{f(x + 2 * o)} {f(y - 1)} Q{f(x + 18 * o)} {f(y - 14)} {f(far[0] - 4 * o)} {f(far[1] + 1)}"
+    return f'<path d="{path}" fill="{fill}" fill-opacity=".85"/><path d="{vein}" fill="none" stroke="{WING_VEIN}" stroke-width="1.5"/>'
+
+
+def bee_arm(x: float, y: float, o: int) -> str:
+    """A little dark arm hanging from the shoulder, a round hand at its end."""
+    return (
+        f'<path d="M{f(x)} {f(y)} Q{f(x + 5 * o)} {f(y + 6)} {f(x + 4 * o)} {f(y + 12)}" fill="none" stroke="{STRIPE}" stroke-width="3"/>'
+        f'<circle cx="{f(x + 4 * o)}" cy="{f(y + 14)}" r="3" fill="{STRIPE}" stroke-width="1.5"/>'
+    )
+
+
+def bee_eyes(xs: tuple[float, ...], y: float) -> str:
+    open_ = "".join(
+        f'<ellipse cx="{f(x)}" cy="{f(y)}" rx="4.5" ry="5" fill="#fff" stroke-width="1.5"/><circle cx="{f(x + 0.8)}" cy="{f(y + 0.8)}" r="2.4" fill="{STRIPE}" stroke="none"/>'
+        for x in xs
+    )
+    closed = "".join(f'<path d="M{f(x - 4.5)} {f(y + 1)} Q{f(x)} {f(y + 5)} {f(x + 4.5)} {f(y + 1)}"/>' for x in xs)
+    return f'<g id="eyes-open">{open_}</g>\n  <g id="eyes-closed" style="display:none" fill="none" stroke-width="2">{closed}</g>'
+
+
+def bee_mouths(cx: float, y: float) -> str:
+    return (
+        f'<g id="mouth-closed"><path d="M{f(cx - 4)} {f(y)} Q{f(cx)} {f(y + 3)} {f(cx + 4)} {f(y)}" fill="none" stroke-width="2"/></g>\n  '
+        f'<g id="mouth-open" style="display:none"><ellipse cx="{f(cx)}" cy="{f(y + 1)}" rx="3" ry="2.6" fill="#5a1f2e" stroke-width="1.5"/></g>\n  '
+        f'<g id="mouth-wide" style="display:none"><path d="M{f(cx - 5)} {f(y - 1)} Q{f(cx)} {f(y + 1)} {f(cx + 5)} {f(y - 1)} Q{f(cx + 4)} {f(y + 7)} {f(cx)} {f(y + 7)} '
+        f'Q{f(cx - 4)} {f(y + 7)} {f(cx - 5)} {f(y - 1)} Z" fill="#5a1f2e" stroke-width="1.5"/></g>'
+    )
+
+
+def antenna(x0: float, y0: float, x1: float, y1: float, bend: float) -> str:
+    """An antenna from the head with a cyan LED at its tip."""
+    return (
+        f'<path d="M{f(x0)} {f(y0)} Q{f(x0 + bend)} {f((y0 + y1) / 2 - 2)} {f(x1)} {f(y1)}" fill="none" stroke="{STRIPE}" stroke-width="2"/>'
+        f'<circle cx="{f(x1)}" cy="{f(y1)}" r="3.2" fill="{CYAN}" stroke-width="1.5"/>'
+    )
+
+
+def bee_head(view: str) -> str:
+    if view == "side":
+        cx, cy, r = 166, 156, 14
+        return (
+            antenna(161, 144, 167, 130, -4)
+            + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{BEE_HEAD}"/>'
+            + f'<path d="M{cx - 12} {cy + 7} Q{cx - 4} {cy + 13} {cx + 6} {cy + 12}" fill="none" stroke="{BEE_HEAD_SHADE}" stroke-width="1.5"/>'
+            + antenna(170, 144, 181, 129, 6)
+            + bee_eyes((173,), 154)
+            + f'<rect x="164" y="147" width="17" height="13" rx="5" fill="{VISOR}" fill-opacity=".28" stroke="{VISOR}" stroke-width="2"/>'
+            + f'<path d="M164 152 L154 150" fill="none" stroke="{VISOR}" stroke-width="2"/>'
+            + bee_mouths(175, 164)
+            # the headset: a band behind the ear, the mic on a boom to the corner of the mouth
+            + f'<path d="M157 156 Q158 168 169 168" fill="none" stroke="{MIC}" stroke-width="1.5"/><circle cx="170" cy="168" r="2" fill="{MIC}" stroke-width="1"/>'
+        )
+    cx, cy, r = 150, 156, 14
+    if view == "back":
+        return (
+            antenna(145, 143, 135, 128, -2)
+            + antenna(155, 143, 165, 128, 2)
+            + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{BEE_HEAD}"/>'
+            # the visor's strap and the headset's band round the back of her head
+            + f'<path d="M136 153 Q150 158 164 153" fill="none" stroke="{VISOR}" stroke-width="2"/>'
+            + f'<path d="M140 146 Q150 140 160 146" fill="none" stroke="{MIC}" stroke-width="1.5"/>'
+            + f'<path d="M140 163 Q150 168 160 163" fill="none" stroke="{BEE_HEAD_SHADE}" stroke-width="1.5"/>'
+        )
+    return (
+        antenna(145, 143, 135, 128, -2)
+        + antenna(155, 143, 165, 128, 2)
+        + f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="{BEE_HEAD}"/>'
+        + f'<path d="M{cx - 11} {cy + 8} Q{cx} {cy + 14} {cx + 11} {cy + 8}" fill="none" stroke="{BEE_HEAD_SHADE}" stroke-width="1.5"/>'
+        + bee_eyes((144, 156), 154)
+        + f'<rect x="137" y="147" width="26" height="14" rx="5" fill="{VISOR}" fill-opacity=".28" stroke="{VISOR}" stroke-width="2"/>'
+        + bee_mouths(150, 165)
+        + f'<path d="M163 154 Q166 166 156 168" fill="none" stroke="{MIC}" stroke-width="1.5"/><circle cx="155" cy="168" r="2" fill="{MIC}" stroke-width="1"/>'
+    )
+
+
+def bee_body(view: str) -> str:
+    """The round striped body; in the side view it lies back behind the head, the sting at its tail."""
+    if view == "side":
+        return (
+            f'<ellipse cx="140" cy="182" rx="23" ry="15" fill="{BEE}" transform="rotate(-12 140 182)"/>'
+            f'<path d="M131 169 Q127 182 133 196 L141 196 Q135 182 139 168 Z M117 177 Q115 186 120 193 L126 195 Q121 185 124 173 Z" fill="{STRIPE}" stroke="none"/>'
+            f'<ellipse cx="140" cy="182" rx="23" ry="15" fill="none" transform="rotate(-12 140 182)"/>'
+            f'<path d="M118 190 L109 194 L119 195" fill="{STRIPE}" stroke-width="1.5"/>'
+            f'<path d="M150 190 Q156 192 160 188" fill="none" stroke="{BEE_SHADE}" stroke-width="1.5"/>'
+        )
+    stripes = (
+        f'<path d="M131 179 Q150 183 169 179 L170 186 Q150 190 130 186 Z M134 191 Q150 195 166 191 L164 197 Q150 201 136 197 Z" fill="{STRIPE}" stroke="none"/>'
+        if view == "front"
+        else f'<path d="M130 177 Q150 181 170 177 L170 184 Q150 188 130 184 Z M133 190 Q150 194 167 190 L165 196 Q150 200 135 196 Z" fill="{STRIPE}" stroke="none"/>'
+    )
+    return (
+        f'<ellipse cx="150" cy="184" rx="21" ry="16" fill="{BEE}"/>'
+        + stripes
+        + '<ellipse cx="150" cy="184" rx="21" ry="16" fill="none"/>'
+        # the fuzz under her head
+        + f'<path d="M140 171 q2.5 -3 5 0 q2.5 -3 5 0 q2.5 -3 5 0 q2.5 -3 5 0" fill="none" stroke="{BEE_SHADE}" stroke-width="1.5"/>'
+    )
+
+
+BEE_NOTES = {
+    "front": "Бзинька from characters/bzynka.svg: a round honey bee with the pink visor, cyan LED antennae and the headset mic; small (about 70), hovering at Pylyp's shoulder; no legs, the wings beat on their own.",
+    "side": "The side view of bzynka.svg; looks right, mirrored to fly left. The body lies back behind the head, the sting at its tail.",
+    "back": "The back view of bzynka.svg: the head with the visor's strap and the headset's band, the striped body, both wings.",
+}
+BEE_TITLES = {"front": "Бзинька", "side": "Бзинька, збоку", "back": "Бзинька, ззаду"}
+
+
+def bzynka(view: str) -> str:
+    j = bee_joints(view)
+    side = view == "side"
+    wf, wb = BEE_PIVOTS[view]
+    body = (
+        group("shadow", f'<ellipse cx="150" cy="397" rx="18" ry="3" fill="{LINE}" opacity=".22" stroke="none"/>')
+        + group("wing-back", bee_wing(wb, -1, side, shade=side))
+        + group("wing-front", bee_wing(wf, 1, side))
+        + group("arm-back", bee_arm(*j["back"], -1 if not side else 1))
+        + group("body", bee_body(view))
+        + group("head", bee_head(view))
+        + group("arm-front", bee_arm(*j["front"], 1))
+    )
+    sid = "bzynka" if view == "front" else f"bzynka-{view}"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" id="{sid}">\n'
+        f"<title>{BEE_TITLES[view]} (drawn)</title>\n<!-- {BEE_NOTES[view]}\n     Parts as in docs/art/drawn-style.md; generated by tools/drawn_heroes.py. -->\n"
+        f"{body}</svg>\n"
+    )
+
+
+DRAWN = {"pylyp": pylyp, "bzynka": bzynka}
+JOINTS = {"pylyp": joints, "bzynka": bee_joints}
 SUFFIX = {"front": "", "side": "-side", "back": "-back"}
 
 
@@ -374,16 +551,19 @@ def files() -> dict[str, str]:
 # ---- the sheet: every view and the movements, for him to look at ------------------------------
 
 
-def posed(svg: str, view: str, pose: dict, open_mouth: bool = False) -> str:
+def posed(svg: str, view: str, pose: dict, open_mouth: bool = False, key: str = "pylyp") -> str:
     """The hero's art with the first phase of a movement applied, as assembly turns the parts:
-    each part round its joint (degrees, clockwise positive), the shin after its thigh, `lift` up."""
-    j = joints(view)
+    each part round its joint (degrees, clockwise positive), the shin after its thigh, a wing
+    round its root, `lift` up (the ground shadow stays down)."""
+    j = JOINTS[key](view)
     turn = {
         "arm-front": (pose.get("arm-front", 0), j["front"]),
         "arm-back": (pose.get("arm-back", 0), j["back"]),
         "head": (pose.get("head", 0), j["neck"]),
     }
-    for side in ("front", "back"):
+    for part, point in (j.get("points") or {}).items():
+        turn[part] = (pose.get(part, 0), point["pivot"])
+    for side in ("front", "back") if "legs" in j else ():
         hip, knee = j["legs"][f"leg-{side}"]["hip"], j["legs"][f"leg-{side}"]["knee"]
         a, s = pose.get(f"leg-{side}", 0), pose.get(f"shin-{side}", 0)
         turn[f"leg-{side}"] = (a, hip)
@@ -396,8 +576,11 @@ def posed(svg: str, view: str, pose: dict, open_mouth: bool = False) -> str:
     if open_mouth:
         svg = svg.replace('<g id="mouth-closed">', '<g id="mouth-closed" style="display:none">')
         svg = svg.replace('<g id="mouth-open" style="display:none">', '<g id="mouth-open">')
+    lift = pose.get("lift", 0)
+    if lift:
+        svg = svg.replace('<g id="shadow"', f'<g id="shadow" transform="translate(0 {f(lift)})"', 1)
     inner = re.search(r"<svg[^>]*>(.*)</svg>", svg, re.S).group(1)
-    return f'<g transform="translate(0 {f(-pose.get("lift", 0))})">{inner}</g>'
+    return f'<g transform="translate(0 {f(-lift)})">{inner}</g>'
 
 
 def desk() -> str:
@@ -418,20 +601,30 @@ def laptop() -> str:
 
 
 def sheet(key: str, rig: dict) -> str:
-    """One SVG: the three views, then the movements of the front view (their first phase)."""
+    """One SVG: the three views, then the movements of the front view (their first phase; a
+    flyer's wing beat in both its phases). A small hero is shown twice as big, so the sheet
+    reads; the rig keeps her size."""
     hero = rig["heroes"][key]
-    cells = [(v, DRAWN[key](v), v, {}, False) for v in SUFFIX]
-    cells.append(("talking", DRAWN[key]("front"), "front", {}, True))
+    draw = DRAWN[key]
+    cells = [(v, draw(v), v, {}, False) for v in SUFFIX]
+    cells.append(("talking", draw("front"), "front", {}, True))
     for name, cycle in hero["cycles"].items():
-        cells.append((name, DRAWN[key]("front"), "front", cycle["phases"][0], False))
+        phases = cycle["phases"] if name == "flap" else cycle["phases"][:1]
+        for n, phase in enumerate(phases):
+            label = name if len(phases) == 1 else f"{name} {n + 1}"
+            cells.append((label, draw("front"), "front", phase, False))
     cols, cw, ch = 5, 320, 460
     rows = -(-len(cells) // cols)
+    zoom = 1 if hero.get("height", 400) > 200 else 2.4
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * ch}" width="{cols * cw}" height="{rows * ch}">', '<rect width="100%" height="100%" fill="#e8f0df"/>']
     for i, (label, svg, view, pose, talk) in enumerate(cells):
         x, y = (i % cols) * cw + 10, (i // cols) * ch + 10
-        art = posed(svg, view, pose, talk)
+        art = posed(svg, view, pose, talk, key)
         if label in ("sit", "typing"):
             art = desk() + art + (laptop() if label == "typing" else "")
+        if zoom != 1:  # around her body centre, the shadow left out
+            art = re.sub(r'<g id="shadow".*?</g>\n', "", art, flags=re.S)
+            art = f'<g transform="translate(150 200) scale({zoom}) translate(-150 -168)">{art}</g>'
         out.append(f'<g transform="translate({x} {y})">{art}</g>')
         out.append(f'<text x="{x + 150}" y="{y + 440}" font-family="sans-serif" font-size="26" text-anchor="middle" fill="{LINE}">{label}</text>')
     out.append("</svg>")

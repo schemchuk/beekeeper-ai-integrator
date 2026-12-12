@@ -1,6 +1,6 @@
 """T45: Pylyp drawn. The files are what `tools/drawn_heroes.py` draws, the rig's joints are the
 ones it draws with, every view has the part ids, the face and his marks, and a missing joint or
-part fails by name."""
+part fails by name. Бзинька (T46) is in test_drawn_bzynka.py."""
 
 import importlib.util
 import shutil
@@ -58,7 +58,7 @@ def test_canvas_line_and_flat_shapes(name):
     assert 'stroke="#3a2a1e" stroke-width="3"' in path.read_text(encoding="utf-8")
 
 
-@pytest.mark.parametrize("name", sorted(drawn.files()))
+@pytest.mark.parametrize("name", sorted(n for n in drawn.files() if n.startswith("pylyp")))
 def test_his_marks_turn_with_the_head(name):
     svg = (ROOT / style.DRAWN_HEROES / name).read_text(encoding="utf-8")
     head = svg[svg.index('<g id="head"') : svg.index('<g id="leg-front"')]
@@ -120,7 +120,7 @@ def test_a_move_the_adapter_does_not_draw_is_named(tmp_path):
     assert any("move backflip" in p for p in drawn_rig.problems(root))
 
 
-def test_pylyp_is_no_longer_missing_for_a_drawn_build():
-    missing = style.missing_drawn_art(ROOT, ["pylyp", "bzynka"])
-    assert not any("pylyp" in m or "rig.drawn.yaml" in m for m in missing)
-    assert any("characters/drawn/bzynka.svg" in m for m in missing)
+def test_pylyp_and_bzynka_are_no_longer_missing_for_a_drawn_build():
+    missing = style.missing_drawn_art(ROOT, ["pylyp", "bzynka", "medunko"])
+    assert not any("pylyp" in m or "bzynka" in m or "rig.drawn.yaml" in m for m in missing)
+    assert any("characters/drawn/medunko.svg" in m for m in missing)
