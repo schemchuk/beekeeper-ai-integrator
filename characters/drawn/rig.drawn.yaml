@@ -340,3 +340,127 @@ heroes:
             - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
             - {leg-front: -4, leg-back: 6, arm-front: -6, arm-back: -4, lift: 0, sway: -2}
             - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
+
+  # Сірий: lean and a little stooped, an old postman's unhurried step. His own parts: the tail
+  # (behind everything, swishing on its own loop) and the postbag, which follows his back arm, so
+  # it stays in the hand while the arm swings.
+  siryi:
+    knees: true
+    svg: characters/drawn/siryi.svg
+    height: 324  # canvas units from the feet to the tips of his ears (one scale for all, T47)
+    colours:  # from characters/siryi.svg
+      fur: '#7d8397'
+      light: '#b9bfcc'
+      eyes: '#ffd56e'
+      cap: '#2e2558'
+      badge: '#ffc44d'
+      bag: '#6e4a2c'
+      letter: '#f2f0f7'
+    parts: [tail, leg-back, arm-back, bag, body, head, leg-front, arm-front]
+    neck: [150, 170]
+    front: [184, 196]
+    back: [116, 196]
+    legs:
+      leg-front:
+        hip: [166, 296]
+        knee: [166, 344]
+      leg-back:
+        hip: [134, 296]
+        knee: [134, 344]
+    points:
+      tail: {pivot: [132, 284], own: swish}
+      bag: {parent: arm-back}
+    blink: 5
+    walk:
+      cycle: 28
+      phases:
+        - {leg-front: -10, leg-back: 2, arm-front: 2, arm-back: 6, lift: 0, sway: 1}
+        - {leg-front: -4, leg-back: 2, arm-front: 0, arm-back: 3, lift: 4, sway: 0}
+        - {leg-front: -2, leg-back: 10, arm-front: -8, arm-back: -2, lift: 0, sway: -1}
+        - {leg-front: -2, leg-back: 4, arm-front: -3, arm-back: 0, lift: 4, sway: 0}
+    moves: [idle, talking, point, shrug, laugh, walk, wave, carry, look_around, hands_on_hips, head_shake]
+    cycles:
+      # the tail, all the time, standing or walking: a slow sly swish
+      swish:
+        cycle: 40
+        phases:
+          - {tail: 10}
+          - {tail: -8}
+      wave:
+        cycle: 24
+        phases:
+          - {arm-front: -130, head: 3, sway: 0}
+          - {arm-front: -150, head: 4, sway: 1}
+          - {arm-front: -130, head: 3, sway: 0}
+          - {arm-front: -112, head: 2, sway: -1}
+      carry:
+        cycle: 24
+        phases:
+          - {arm-front: 36, arm-back: -10, lift: 0, sway: 0}
+          - {arm-front: 38, arm-back: -12, lift: 2, sway: 1}
+          - {arm-front: 36, arm-back: -10, lift: 0, sway: 0}
+          - {arm-front: 34, arm-back: -8, lift: 2, sway: -1}
+      look_around:
+        cycle: 72
+        phases:
+          - {turn: -1, head: -3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+          - {turn: 1, head: 3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+      hands_on_hips:
+        cycle: 48
+        phases:
+          - {arm-front: -30, arm-back: 30, head: 0, lift: 0}
+          - {arm-front: -29, arm-back: 29, head: 2, lift: 1}
+      head_shake:
+        cycle: 16
+        phases:
+          - {turn: 0, head: 0}
+          - {turn: -0.8, head: -2}
+          - {turn: 0, head: 0}
+          - {turn: 0.8, head: 2}
+    views:
+      side:
+        svg: characters/drawn/siryi-side.svg
+        neck: [164, 170]
+        front: [164, 196]
+        back: [160, 196]
+        legs:
+          leg-front:
+            hip: [156, 296]
+            knee: [156, 344]
+          leg-back:
+            hip: [142, 296]
+            knee: [142, 344]
+        points:
+          tail: {pivot: [108, 282], own: swish}
+          bag: {parent: arm-back}
+        walk:
+          cycle: 28
+          phases:
+            - {leg-front: -26, leg-back: 22, arm-front: 20, arm-back: -10, lift: 0, sway: 1}
+            - {leg-front: -6, leg-back: 6, arm-front: 4, arm-back: -2, lift: 5, sway: 0}
+            - {leg-front: 22, leg-back: -26, arm-front: -20, arm-back: 10, lift: 0, sway: 1}
+            - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 2, lift: 5, sway: 0}
+      back:
+        svg: characters/drawn/siryi-back.svg
+        neck: [150, 170]
+        front: [184, 196]
+        back: [116, 196]
+        legs:
+          leg-front:
+            hip: [166, 296]
+            knee: [166, 344]
+          leg-back:
+            hip: [134, 296]
+            knee: [134, 344]
+        points:
+          tail: {pivot: [150, 292], own: swish}
+          bag: {parent: arm-back}
+        walk:
+          cycle: 28
+          phases:
+            - {leg-front: -6, leg-back: 6, arm-front: 4, arm-back: -2, lift: 0, sway: 1}
+            - {leg-front: 0, leg-back: 0, arm-front: 2, arm-back: -1, lift: 5, sway: 0}
+            - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 2, lift: 0, sway: -1}
+            - {leg-front: 0, leg-back: 0, arm-front: -2, arm-back: 1, lift: 5, sway: 0}

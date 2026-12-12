@@ -2,7 +2,9 @@
 docs/art/drawn-style.md; T45). `load` fails by name on a missing joint; `problems` lists what a
 drawn build cannot use (a missing file, part id, face part, movement). Upright heroes (T45) and
 the flyer (T46, `flies: true`: wings beating on their own loop, `fly` instead of `walk`, a ground
-shadow, no legs); the quadruped (T47) adds its own parts when it is drawn.
+shadow, no legs). A hero may list its own `parts` back to front (Сірий's tail and postbag, T47);
+a part in `points` may turn on its own loop (`own`: a tail, a wing) or follow another (`parent`:
+the bag in the hand).
 """
 
 import re
@@ -95,7 +97,8 @@ def problems(root: Path) -> list[str]:
         flies = bool(data.get("flies"))
         if flies:
             found += _flyer_problems(hero, data)
-        parts = FLYER_PARTS if flies else PARTS
+        parts = tuple(data.get("parts") or (FLYER_PARTS if flies else PARTS))
+        found += _point_problems(hero, data, parts)
         for name, view in views(data).items():
             svg_path = root / view["svg"]
             if not svg_path.exists():
@@ -121,6 +124,25 @@ def problems(root: Path) -> list[str]:
     return found
 
 
+def _point_problems(hero: str, data: dict, parts: tuple) -> list[str]:
+    """Each part in `points` is one of the hero's parts; an `own` movement is a cycle that turns
+    that part, in every view; a `parent` is one of the parts."""
+    found = []
+    for name, view in views(data).items():
+        cycles = {**(data.get("cycles") or {}), **(view.get("cycles") or {})}
+        for part, point in (view.get("points") or {}).items():
+            if part not in parts:
+                found.append(f"{hero} ({name}): point {part} is not one of its parts")
+            own, parent = point.get("own"), point.get("parent")
+            if own is not None and own not in cycles:
+                found.append(f"{hero} ({name}): {part} moves with {own}, which is not a cycle")
+            elif own is not None and not any(part in p for p in cycles[own].get("phases") or []):
+                found.append(f"{hero} ({name}): {own} does not turn {part}")
+            if parent is not None and parent not in parts:
+                found.append(f"{hero} ({name}): {part} follows {parent}, which is not a part")
+    return found
+
+
 def _flyer_problems(hero: str, data: dict) -> list[str]:
     """A flyer (A-fly) lists `fly` and never `walk`; each wing beats on its own looped movement,
     in every view, and that movement turns the wing."""
@@ -130,16 +152,10 @@ def _flyer_problems(hero: str, data: dict) -> list[str]:
         found.append(f"{hero}: a flyer lists the movement fly and its cycle")
     if "walk" in moves or "walk" in data or "walk" in (data.get("cycles") or {}):
         found.append(f"{hero}: a flyer has no walk; it flies (move fly)")
-    for name, view in views(data).items():
-        cycles = {**(data.get("cycles") or {}), **(view.get("cycles") or {})}
+    for name, view in views(data).items():  # the beat's cycle is checked with every own point
         for wing in WINGS:
-            own = ((view.get("points") or {}).get(wing) or {}).get("own")
-            if own is None:
+            if ((view.get("points") or {}).get(wing) or {}).get("own") is None:
                 found.append(f"{hero} ({name}): {wing} has no own movement (its wing beat)")
-            elif own not in cycles:
-                found.append(f"{hero} ({name}): {wing} beats with {own}, which is not a cycle")
-            elif not any(wing in phase for phase in cycles[own].get("phases") or []):
-                found.append(f"{hero} ({name}): {own} does not turn {wing}")
     return found
 
 
@@ -149,20 +165,16 @@ POSES = ("idle", "talking", "point", "shrug", "laugh")  # what remotion-2d draws
 
 
 def _parts(data: dict) -> list[str]:
-    if data.get("flies"):
-        return list(FLYER_PARTS)
-    if data.get("knees"):
-        return [
-            "leg-back",
-            "shin-back",
-            "arm-back",
-            "body",
-            "head",
-            "leg-front",
-            "shin-front",
-            "arm-front",
-        ]
-    return list(PARTS)
+    """The hero's parts back to front, each shin right after its leg when the legs have knees."""
+    parts = list(data.get("parts") or (FLYER_PARTS if data.get("flies") else PARTS))
+    if not data.get("knees"):
+        return parts
+    out = []
+    for part in parts:
+        out.append(part)
+        if part in LEGS:
+            out.append(part.replace("leg", "shin"))
+    return out
 
 
 def _asset_rig(rig: dict, data: dict, view: dict) -> dict:

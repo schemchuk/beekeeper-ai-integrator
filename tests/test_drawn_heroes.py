@@ -121,7 +121,7 @@ def test_a_move_the_adapter_does_not_draw_is_named(tmp_path):
 
 
 def test_pylyp_and_bzynka_are_no_longer_missing_for_a_drawn_build():
-    missing = style.missing_drawn_art(ROOT, ["pylyp", "bzynka", "medunko", "siryi"])
-    drawn_now = ("pylyp", "bzynka", "medunko", "rig.drawn.yaml")
+    missing = style.missing_drawn_art(ROOT, ["pylyp", "bzynka", "medunko", "siryi", "koliuchka"])
+    drawn_now = ("pylyp", "bzynka", "medunko", "siryi", "rig.drawn.yaml")
     assert not any(h in m for h in drawn_now for m in missing)
-    assert any("characters/drawn/siryi.svg" in m for m in missing)
+    assert any("characters/drawn/koliuchka.svg" in m for m in missing)

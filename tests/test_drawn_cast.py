@@ -5,9 +5,11 @@ biggest, the bee smallest)."""
 
 import importlib.util
 import re
+import shutil
 from pathlib import Path
 
 import pytest
+import yaml
 
 from beekeeper import drawn_rig, style
 
@@ -17,11 +19,14 @@ spec = importlib.util.spec_from_file_location("drawn_heroes", ROOT / "tools/draw
 drawn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(drawn)
 
-CAST = ["medunko"]
+CAST = ["medunko", "siryi"]
 VIEWS = ["front", "side", "back"]
 # docs/art/drawn-style.md: heights from the feet, in canvas units
-HEIGHTS = {"medunko": (375, 395), "pylyp": (330, 350), "bzynka": (64, 80)}
-CLASSIC_KEYS = {"medunko": ("fur", "belly", "muzzle", "nightcap", "pompom")}
+HEIGHTS = {"medunko": (375, 395), "pylyp": (330, 350), "siryi": (310, 335), "bzynka": (64, 80)}
+CLASSIC_KEYS = {
+    "medunko": ("fur", "belly", "muzzle", "nightcap", "pompom"),
+    "siryi": ("fur", "light", "eyes", "cap", "badge", "bag", "letter"),
+}
 
 
 def _rig() -> dict:
@@ -52,6 +57,7 @@ def test_one_scale_for_all_heroes():
     for hero, (low, high) in HEIGHTS.items():
         assert low <= heroes[hero]["height"] <= high, hero
     assert heroes["medunko"]["height"] == 398 - drawn.BEAR_TOP
+    assert heroes["siryi"]["height"] == 398 - drawn.WOLF_TOP
     order = sorted(heroes, key=lambda h: heroes[h]["height"], reverse=True)
     assert order[0] == "medunko" and order[-1] == "bzynka"
 
@@ -83,3 +89,73 @@ def test_assembly_gets_a_hero_that_walks_in_every_view(hero):
 def test_the_sheet_shows_the_walk_from_the_side():
     sheet = drawn.sheet("medunko", _rig())
     assert ">walk 1<" in sheet and ">walk 2<" in sheet
+
+
+@pytest.mark.parametrize("view", VIEWS)
+def test_siryi_keeps_his_cap_on_the_head_and_the_bag_in_his_own_part(view):
+    svg = _svg("siryi", view)
+    assert drawn.POSTCAP in _group(svg, "head")
+    assert drawn.BAG in _group(svg, "bag") and drawn.LETTER in _group(svg, "bag")
+    if view != "back":
+        assert drawn.BADGE in _group(svg, "head")  # the envelope badge on the cap
+        assert drawn.WOLF_BROW in _group(svg, "head")  # the bushy brow over the sly eye
+    ids = re.findall(r'<g id="([^"]+)"', svg)
+    assert ids.index("tail") < ids.index("leg-back") < ids.index("arm-back") < ids.index("bag")
+
+
+def test_assembly_gets_his_tail_on_its_own_loop_and_the_bag_in_his_hand():
+    asset = drawn_rig.asset_hero(_rig(), "siryi")
+    assert asset["parts"] == [
+        "tail",
+        "leg-back",
+        "shin-back",
+        "arm-back",
+        "bag",
+        "body",
+        "head",
+        "leg-front",
+        "shin-front",
+        "arm-front",
+    ]
+    for rig in [asset["rig"], *(v["rig"] for v in asset["views"].values())]:
+        assert rig["points"]["tail"]["own"] == "swish" and "pivot" in rig["points"]["tail"]
+        assert rig["points"]["bag"] == {"parent": "arm-back"}
+    assert "swish" in asset["moves"] and "swish" not in _rig()["heroes"]["siryi"]["moves"]
+
+
+def _broken(tmp_path: Path, change) -> list[str]:
+    shutil.copytree(ROOT / "characters", tmp_path / "characters")
+    path = tmp_path / style.DRAWN_RIG
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    change(data["heroes"]["siryi"])
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return drawn_rig.problems(tmp_path)
+
+
+def test_a_point_that_is_no_part_is_named(tmp_path):
+    found = _broken(tmp_path, lambda h: h["points"].update({"hat": {"parent": "head"}}))
+    assert "siryi (front): point hat is not one of its parts" in found
+
+
+def test_an_own_loop_that_is_no_cycle_or_leaves_the_part_still_is_named(tmp_path):
+    def change(hero):
+        hero["views"]["side"]["points"]["tail"]["own"] = "wag"
+        hero["cycles"]["swish"]["phases"] = [{"head": 1}, {"head": -1}]
+
+    found = _broken(tmp_path, change)
+    assert "siryi (side): tail moves with wag, which is not a cycle" in found
+    assert "siryi (front): swish does not turn tail" in found
+
+
+def test_a_parent_that_is_no_part_is_named(tmp_path):
+    found = _broken(tmp_path, lambda h: h["points"]["bag"].update({"parent": "paw"}))
+    assert "siryi (front): bag follows paw, which is not a part" in found
+
+
+def test_a_missing_own_part_is_named(tmp_path):
+    def change(hero):
+        svg = tmp_path / "characters/drawn/siryi-back.svg"
+        svg.write_text(svg.read_text(encoding="utf-8").replace('id="bag"', 'id="sack"'), "utf-8")
+
+    found = _broken(tmp_path, change)
+    assert any("siryi (back)" in p and "lacks part ids bag" in p for p in found)
