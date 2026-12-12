@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>veranda: table with herbal tea, honey, a laptop</title>
+  <rect x="240" y="1410" width="22" height="350" rx="0" fill="#71523a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="818" y="1410" width="22" height="350" rx="0" fill="#71523a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="220" y="1390" width="640" height="30" rx="4" fill="#8a6646" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="220" y="1376" width="640" height="20" rx="4" fill="#fbf8f0" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="360" cy="1331" rx="60" ry="45" fill="#f7f1e1" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="326" y="1276" width="68" height="18" rx="8" fill="#f7f1e1" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="360" cy="1268" rx="10" ry="8" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M416,1316 q40,-10 46,-40" fill="none" stroke="#3a2a1e" stroke-width="8.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M304,1306 q-34,10 -20,40" fill="none" stroke="#3a2a1e" stroke-width="7.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M330,1326 q30,20 60,0" fill="#7fb86a"/>
+  <rect x="450" y="1336" width="44" height="40" rx="6" fill="#f7f1e1" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="454" y="1340" width="36" height="10" rx="3" fill="#b9d98e"/>
+  <path d="M510,1376 q10,-30 30,-34 q-4,20 -30,34 Z" fill="#7fb86a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="538" y="1323.2" width="44" height="52.8" rx="8.8" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="535.8" y="1312.2" width="48.4" height="13.2" rx="3.3" fill="#c7cdd3" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="546.8" y="1334.2" width="7.7" height="26.4" rx="3.3" fill="#f6cf7a"/>
+  <rect x="602" y="1332.8" width="36" height="43.2" rx="7.2" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="600.2" y="1323.8" width="39.6" height="10.8" rx="2.7" fill="#c7cdd3" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="609.2" y="1341.8" width="6.3" height="21.6" rx="2.7" fill="#f6cf7a"/>
+  <rect x="620" y="1186" width="240" height="170" rx="8" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="634.4" y="1200.4" width="211.2" height="141.2" rx="4" fill="#1d3440"/>
+  <path d="M634.4,1257 L664.6,1257.2 L694.7,1266.2 L724.9,1302.3 L755.1,1251.2 L785.3,1266.5 L815.4,1266.6 L845.6,1277.3" fill="none" stroke="#3fd0e0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="634.4" y="1200.4" width="211.2" height="141.2" fill="#3fd0e0" fill-opacity="0.10"/>
+  <path d="M590,1376 l300,0 l-24,-22 l-252,0 Z" fill="#9aa3ab" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

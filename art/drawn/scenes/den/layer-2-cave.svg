@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>den: cave walls, the floor, a string of lights</title>
+  <path fill-rule="evenodd" d="M-10,-10 H1090 V1930 H-10 Z M220,1200 C200,700 380,420 600,420 C820,420 960,700 930,1200 Z" fill="#8a7a6a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-10,-10 H1090 V180 Q540.0,60 -10,240 Z" fill="#74665a"/>
+  <ellipse cx="120" cy="500" rx="56" ry="40" fill="#74665a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="980" cy="380" rx="70" ry="50" fill="#74665a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="90" cy="1000" rx="42" ry="30" fill="#74665a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="1010" cy="900" rx="50.4" ry="36" fill="#74665a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="-10" y="1200" width="1100" height="730" rx="0" fill="#7a6650" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="-10" y="1460" width="1100" height="1920" rx="0" fill="#6c5a46"/>
+  <path d="M260,1000 C250,640 420,480 600,470 C780,480 920,640 900,1000" fill="none" stroke="#3a2a1e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="268" cy="880" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="300" cy="720" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="380" cy="590" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="480" cy="510" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="600" cy="476" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="720" cy="510" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="820" cy="590" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="880" cy="720" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="896" cy="880" rx="7" ry="7" fill="#3fd0e0" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

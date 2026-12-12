@@ -683,11 +683,226 @@ def workshop() -> dict[str, str]:
     }
 
 
+def teapot(x: float, bottom: float) -> list[str]:
+    """A teapot of herbal tea (never coffee), a cup and a sprig of mint beside it."""
+    return [
+        ellipse(x, bottom - 45, 60, 45, "#f7f1e1", LINE),
+        rect(x - 34, bottom - 100, 68, 18, "#f7f1e1", LINE, 8),
+        ellipse(x, bottom - 108, 10, 8, AMBER, LINE * 0.6),
+        stroke(f"M{x + 56},{bottom - 60} q40,-10 46,-40", LINE * 1.4),
+        stroke(f"M{x - 56},{bottom - 70} q-34,10 -20,40", LINE * 1.2),
+        path(f"M{x - 30},{bottom - 50} q30,20 60,0", "#7fb86a", 0),
+        rect(x + 90, bottom - 40, 44, 40, "#f7f1e1", LINE, 6),
+        rect(x + 94, bottom - 36, 36, 10, "#b9d98e", 0, 3),
+        path(f"M{x + 150},{bottom} q10,-30 30,-34 q-4,20 -30,34 Z", "#7fb86a", LINE * 0.5),
+    ]
+
+
+def laptop(x: float, bottom: float, show: str, rng: random.Random) -> list[str]:
+    """An open laptop standing on a table, its back half the screen."""
+    return [
+        *screen(x - 120, bottom - 190, 240, 170, show, rng),
+        path(f"M{x - 150},{bottom} l300,0 l-24,-22 l-252,0 Z", "#9aa3ab", LINE),
+    ]
+
+
+def rushnyk(x: float, y: float, w: float, h: float) -> list[str]:
+    """An embroidered towel: white linen, red and black bands of the cross-stitch."""
+    out = [rect(x, y, w, h, "#fbf8f0", LINE * 0.7, 2)]
+    for band in (0.12, 0.82):
+        by = y + h * band
+        out.append(rect(x + 4, by, w - 8, h * 0.06, "#c0392b", 0))
+        out += [stroke(f"M{_f(x + 10 + k * 16)},{_f(by + h * 0.075)} l8,-8 l8,8", 2.5)
+                for k in range(int((w - 20) / 16))]  # fmt: skip
+    return out
+
+
+def veranda() -> dict[str, str]:
+    """Веранда біля хати: a view of the apiary, a table with herbal tea and honey, a laptop."""
+    rng = random.Random(494)
+    view = [
+        rect(0, 0, W, H, SKY, 0),
+        ellipse(W / 2, 900, 900, 300, SKY_LIGHT, 0),
+        *cloud(300, 300, 0.8),
+        path(f"M-20,900 C300,820 700,860 1100,800 L1100,{H} L-20,{H} Z", MEADOW, 4),
+        *tree(140, 880, 0.7),
+        *tree(960, 840, 0.6),
+    ]
+    for k, x in enumerate((260, 400, 540, 680, 820)):
+        view += hive(x, 960, 0.5, HIVES[k], 2)
+    view += monitor_post(620, 980, 0.5, rng)
+    porch = [
+        # the roof edge with its fringe of carved boards, two posts, the railing, the floor
+        rect(-10, 0, W + 20, 140, ROOF, LINE),
+        *[path(f"M{x},140 l30,40 l30,-40 Z", WOOD, LINE * 0.6) for x in range(0, W, 60)],
+        rect(30, 140, 50, 1200, WOOD, LINE),
+        rect(1000, 140, 50, 1200, WOOD, LINE),
+        rect(-10, 1040, W + 20, 30, WOOD, LINE),
+        *[rect(x, 1070, 24, 200, WOOD_SHADE, LINE * 0.7) for x in range(100, 1000, 70)],
+        rect(-10, 1270, W + 20, H - 1270 + 10, "#c79f74", LINE),
+        *[stroke(f"M-10,{y} H{W + 10}", 3, "#b08a60") for y in range(1330, H, 80)],
+        *rushnyk(860, 180, 110, 300),
+    ]
+    table = [
+        *desk(220, 1390, 640, 1760),
+        rect(220, 1376, 640, 20, "#fbf8f0", LINE * 0.6, 4),  # a linen cloth
+        *teapot(360, 1376),
+        *jar(560, 1376, 1.1),
+        *jar(620, 1376, 0.9),
+        *laptop(740, 1376, "chart", rng),
+    ]
+    return {
+        "layer-1-view": svg("veranda: sky, meadow, the apiary below", view),
+        "layer-2-porch": svg("veranda: roof edge, posts, railing, floor, a towel", porch),
+        "layer-3-table": svg("veranda: table with herbal tea, honey, a laptop", table),
+    }
+
+
+def fair() -> dict[str, str]:
+    """Ярмарок: a honey stall, jars and handmade goods, a tablet as the till."""
+    rng = random.Random(495)
+    square = [
+        rect(0, 0, W, H, SKY, 0),
+        ellipse(W / 2, 900, 900, 300, SKY_LIGHT, 0),
+        *cloud(780, 260, 0.8),
+        path(f"M-20,980 L1100,980 L1100,{H} L-20,{H} Z", PATH, 4),
+        rect(-20, 1300, W + 40, H, PATH_SHADE, 0),
+        *tree(80, 960, 0.7),
+        *tree(1000, 950, 0.65),
+    ]
+    for k, x in enumerate((240, 520, 800)):  # other stalls far off
+        colour = ["#c0392b", "#5e9c55", "#3b5c8c"][k]
+        square += [rect(x - 90, 860, 180, 120, "#e6c28f", 4),
+                   path(f"M{x - 110},870 l220,0 l-30,-50 l-160,0 Z", colour, 4)]  # fmt: skip
+    flags = " ".join(f"M{x},640 l30,0 l-15,36 Z" for x in range(-10, W, 60))
+    square += [stroke(f"M-10,640 Q{W / 2},700 {W + 10},640", 3),
+               path(flags, AMBER, 3)]  # fmt: skip
+    stall = [
+        # posts, the striped awning in honey and cyan, the counter with jars
+        rect(60, 760, 34, 780, WOOD, LINE),
+        rect(986, 760, 34, 780, WOOD, LINE),
+        *[
+            path(
+                f"M{x},800 l135,0 l0,120 q-34,30 -68,0 q-34,30 -67,0 Z",
+                AMBER if k % 2 == 0 else CYAN,
+                LINE,
+            )
+            for k, x in enumerate(range(20, 1060, 135))
+        ],  # fmt: skip
+        rect(30, 760, 1020, 44, WOOD_SHADE, LINE),
+        rect(90, 1240, 900, 300, "#e6c28f", LINE),
+        shade(90, 1240, 900, 40),
+        rect(70, 1210, 940, 34, WOOD, LINE),
+        *rushnyk(150, 1260, 120, 260),
+        *rushnyk(810, 1260, 120, 260),
+        rect(380, 1300, 320, 160, "#fbf8f0", LINE * 0.6, 4),
+    ]
+    for row, (count, y) in enumerate(((6, 1210), (5, 1152), (4, 1094), (3, 1036))):
+        for k in range(count):
+            stall += jar(270 + row * 26 + k * 52, y, 1.0)
+    stall += [
+        # candles of wax and a wicker basket
+        *[rect(x, 1150, 22, 60, "#f6e7b0", LINE * 0.6, 3) for x in (650, 682, 714)],
+        *[stroke(f"M{x + 11},1150 v-12", 3) for x in (650, 682, 714)],
+        ellipse(860, 1170, 90, 40, "#c79f74", LINE),
+        *[stroke(f"M{x},1140 q10,30 0,60", 3, WOOD_SHADE) for x in range(790, 940, 22)],
+        # the tablet till on its stand
+        rect(560, 1080, 16, 130, STEEL, LINE),
+        *screen(490, 940, 160, 140, "table", rng),
+    ]
+    return {
+        "layer-1-square": svg("fair: sky, the square, stalls and flags far off", square),
+        "layer-2-stall": svg(
+            "fair: the honey stall, jars, towels, candles, the tablet till", stall
+        ),
+    }
+
+
+def hut() -> dict[str, str]:
+    """Хата (redrawn): whitewashed walls, the stove, a window, honey on the shelf, a table
+    with a laptop and herbal tea."""
+    rng = random.Random(496)
+    back = [
+        *room(WALL, WALL_SHADE, "#b48a5f", "#9f784f"),
+        rect(-10, 0, W + 20, 70, WOOD, LINE),  # the ceiling beam
+        *window(110, 300, 300, 360),
+        *rushnyk(460, 280, 90, 380),
+        *shelf(620, 520, 380),
+        *jar(670, 520), *jar(730, 520), *jar(790, 520, 0.9),
+        rect(850, 470, 50, 50, "#7fb86a", LINE * 0.6, 6),
+        rect(920, 455, 50, 65, "#e8b88a", LINE * 0.6, 6),
+        # the stove: a white piч with a blue trim and its fire door
+        rect(640, 760, 400, 440, "#fbf8f0", LINE, 10),
+        rect(640, 760, 400, 30, "#5b8fc9", LINE * 0.8),
+        rect(760, 960, 150, 120, "#3a2a1e", LINE, 60),
+        path("M790,1080 q30,-60 50,-40 q20,-50 40,40 Z", AMBER, 0),
+    ]  # fmt: skip
+    table = [
+        *desk(80, 1400, 700, 1780),
+        *laptop(300, 1400, "code", rng),
+        *teapot(560, 1400),
+        rect(-10, 1600, 160, 40, WOOD, LINE),  # the bench at the front
+        rect(20, 1640, 24, 260, WOOD_SHADE, LINE),
+    ]
+    return {
+        "layer-1-room": svg("hut: walls, window, towel, honey shelf, the stove", back),
+        "layer-2-table": svg("hut: table with a laptop and herbal tea, a bench", table),
+    }
+
+
+def den() -> dict[str, str]:
+    """Барліг Медунка (redrawn): a cave in the forest, a straw bed, honey jars, a tablet
+    with the apiary camera he watches."""
+    rng = random.Random(497)
+    rock, rock_shade = "#8a7a6a", "#74665a"
+    outside = [
+        rect(0, 0, W, H, SKY, 0),
+        path(f"M-20,900 C300,840 700,880 1100,820 L1100,{H} L-20,{H} Z", MEADOW, 4),
+        *tree(300, 900, 0.9), *tree(650, 880, 1.0), *tree(900, 920, 0.8),
+    ]  # fmt: skip
+    cave = [
+        # the cave walls round an opening onto the forest
+        shape("path", rock, LINE, fill_rule="evenodd",
+              d=f"M-10,-10 H{W + 10} V{H + 10} H-10 Z M220,1200 C200,700 380,420 600,420 "
+              f"C820,420 960,700 930,1200 Z"),  # fmt: skip
+        path(f"M-10,-10 H{W + 10} V180 Q{W / 2},60 -10,240 Z", rock_shade, 0),
+        *[ellipse(x, y, r * 1.4, r, rock_shade, LINE * 0.5)
+          for x, y, r in ((120, 500, 40), (980, 380, 50), (90, 1000, 30), (1010, 900, 36))],
+        rect(-10, 1200, W + 20, H - 1190, "#7a6650", LINE),
+        rect(-10, 1460, W + 20, H, "#6c5a46", 0),
+        # a string of small cyan lights along the edge of the opening
+        stroke("M260,1000 C250,640 420,480 600,470 C780,480 920,640 900,1000", 3),
+        *[ellipse(x, y, 7, 7, CYAN, 2) for x, y in
+          ((268, 880), (300, 720), (380, 590), (480, 510), (600, 476), (720, 510),
+           (820, 590), (880, 720), (896, 880))],
+    ]  # fmt: skip
+    nest = [
+        # the straw bed, a pillow, a pile of honey jars, the tablet on a stump
+        ellipse(330, 1560, 300, 90, "#e9c46a", LINE),
+        *[stroke(f"M{x},1530 l40,-20", 3, "#c9a04a") for x in range(80, 580, 45)],
+        ellipse(160, 1500, 90, 50, "#3fd0e0", LINE),
+        *jar(760, 1600, 1.4), *jar(830, 1600, 1.2), *jar(795, 1530, 1.2),
+        rect(860, 1500, 160, 200, WOOD, LINE, 10),
+        ellipse(940, 1500, 80, 22, "#c79f74", LINE),
+        *screen(860, 1300, 170, 180, "cam", rng),
+        rect(930, 1478, 30, 24, STEEL, LINE * 0.6),
+    ]  # fmt: skip
+    return {
+        "layer-1-forest": svg("den: the forest seen through the opening", outside),
+        "layer-2-cave": svg("den: cave walls, the floor, a string of lights", cave),
+        "layer-3-nest": svg("den: straw bed, honey jars, the tablet with the apiary camera", nest),
+    }
+
+
 SCENES: dict[str, Callable[[], dict[str, str]]] = {
     "apiary": apiary,
     "queen-lab": queen_lab,
     "wintering-cellar": wintering_cellar,
     "workshop": workshop,
+    "veranda": veranda,
+    "fair": fair,
+    "hut": hut,
+    "den": den,
 }
 
 
