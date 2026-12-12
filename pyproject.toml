@@ -21,6 +21,8 @@ dependencies = [
 dev = ["pytest>=8", "ruff>=0.6", "jsonschema[format-nongpl]>=4.26"]
 # Voices for the build (src/beekeeper/voices/engines.py). Heavy (torch), so CI does not take
 # them; the factory's .venv must: uv pip install -e ".[dev,tts]"
+# The drawn look's stills (beekeeper screens, T50): cairosvg flattens the SVG layers.
+drawn = ["cairosvg>=2.7"]
 tts = [
     "soundfile",
     "holos-tts==0.4",

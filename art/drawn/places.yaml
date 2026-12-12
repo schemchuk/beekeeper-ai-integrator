@@ -2,7 +2,8 @@
 # The director picks each shot's place from this list by its `about` (`director direct
 # --places`, its T20); assembly draws the scene of that id (`art/drawn/scenes/<id>/`).
 # One picture per location, no times of day; every location has a screen a hero can stand at.
-# The phone and laptop close-ups are per-episode places, added to an episode's copy (T50).
+# The phone and laptop close-ups are per-episode places, added to an episode's copy
+# (`beekeeper screens`, T50: out/<episode>/places-<lang>.yaml).
 - id: apiary
   about: A modern apiary in a meadow, Паливода hives in rows, monitors on posts among the hives and a laptop on a stand; outdoor work with the bees in the warm season.
 - id: queen-lab

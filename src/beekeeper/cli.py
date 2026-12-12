@@ -64,6 +64,10 @@ def build_parser() -> argparse.ArgumentParser:
         "beats", help="the director's script/v1.1 per language: script-<lang>.json (T51)"
     )
     _episode_args(beats)
+    screens = sub.add_parser(
+        "screens", help="the drawn phone and monitor close-ups with the episode's text (T50)"
+    )
+    _episode_args(screens)
     build = sub.add_parser("build", help="voices -> timing -> render -> post -> check")
     _episode_args(build)
     build.add_argument("--force", action="store_true", help="render even if nothing changed")
@@ -359,6 +363,22 @@ def cmd_beats(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> 
     return status
 
 
+def cmd_screens(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> int:
+    from beekeeper import screens
+
+    try:
+        ep = load_episode(episode, load_cast(cast))
+    except EpisodeError as e:
+        print("\n".join(e.problems), file=sys.stderr)
+        return 1
+    ep_dir = out / f"{ep.id}-{ep.slug}"
+    for lang in langs or ["de", "ua"]:
+        folders = screens.write(ep, ep_dir, lang)
+        names = ", ".join(f.name for f in folders) or "no screens"
+        print(f"ok: {lang} {names} -> {ep_dir / f'places-{lang}.yaml'}")
+    return 0
+
+
 def cmd_validate(episode: Path, cast: Path) -> int:
     try:
         ep = load_episode(episode, load_cast(cast))
@@ -496,6 +516,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_check(args.episode, args.cast, args.lang, args.out)
     if args.command == "post":
         return cmd_post(args.episode, args.cast, args.lang, args.out)
+    if args.command == "screens":
+        return cmd_screens(args.episode, args.cast, args.lang, args.out)
     if args.command == "beats":
         return cmd_beats(args.episode, args.cast, args.lang, args.out)
     if args.command == "build":
