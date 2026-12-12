@@ -109,3 +109,29 @@ source of the numbers F6 needs; Hivewood writes the same files (its T23).
 | T41 | New YouTube title and description of a released Short (the producer's T25, its ADR 014, postpilot ADR 029; track D "так" 2026-12-04: "orders the new packaging from the project's writer job (a brief, never text)"): `beekeeper repack <episode> --brief --reason` writes a request to `work/edits/`; the clock runs the `repack` job (his words, German, checked in code), he taps approve or reject in the chat, then `edit/<episode>-<n>` goes to postpilot; `--undo N` puts the old values back without a tap. The cover stays. `beekeeper stats` keeps a video it found before, so a new title does not lose it | a request becomes a preview; approve -> release, reject -> nothing; undo restores; stats still find an edited Short |
 | T42 | His replies to viewers' comments (the producer's T27, postpilot ADR 030; track D "так" and H8 2026-12-04: replies go out in his name, each only after his approval): `beekeeper reply <episode> --comment <id> --said --reason` writes a request to `work/replies/` (one per comment, 20 a day); the clock runs the `reply` job (his words, German, the comment marked as data, checked in code: 500 characters, no мат, links or hashtags), he taps approve or reject in the chat, then `reply/<episode>-r<n>` goes to postpilot; the public release names the comment id only | a request becomes a preview; approve -> release, reject -> nothing; nothing is released unapproved or without the job's text |
 | T43 | The daily stats export retries after a failure (2026-12-11: `beekeeper-stats.service` died on a `ConnectError` while the network blinked, and nothing ran again until the next day; his word: retry every hour, at most 7 starts a day): `deploy/beekeeper-stats.service` gets `Restart=on-failure`, `RestartSec=1h`, `StartLimitIntervalSec=23h`, `StartLimitBurst=7`; the live units pick it up with `daemon-reload` | a test pins the five settings; a scaled-down probe unit shows the restart and the limit; the next day's timer start is not blocked by the limit; `docs/factory.md` says so |
+
+## M7. The Hivewood look (spec F8, ADR 013; PROPOSED until his "так")
+
+Ordered by the producer (2026-12-12). Releases go on in today's look until T55; nothing here
+may break a Tue/Thu release. Tasks in the director and assembly are theirs, built by their own
+gates; named here as dependencies: **D-place** (director: `--places` and an optional `place`
+per shot), **A-scene** (assembly: the scene of each shot from its `place`), **A-fly** (assembly:
+a flying hero: hover, wings as own animation, no walk).
+
+| # | Task | Done when |
+|---|------|-----------|
+| T44 | Art spec and switch: `docs/art/drawn-style.md` (Hivewood's canvas, part ids, joints, line, palette; our heroes' sizes: the bee small, the bear big; one picture per location; a monitor or computer in every location), `characters/style.yaml` `classic \| drawn`, `beekeeper build --style drawn` for pilots | `classic` builds 007 byte-for-byte as before; `--style drawn` with no art fails by name; he reads the style page |
+| T45 | Pylyp drawn: his photo (asked at the start, kept outside git) + today's marks (veiled hat, cyber monocle); rig with walk, side and back views, `sit` at a computer, typing | a sheet of Pylyp in every pose and view; he looks at it; part ids and rig points checked by tests |
+| T46 | Бзинька drawn, flying (needs A-fly): wings as own animation, hover and fly instead of walk | a clip of Бзинька flying beside Pylyp; he looks at it |
+| T47 | Медунко, Сірий (postbag held), Колючка (four legs, assembly's quadruped) drawn | three sheets and walk clips; he looks at them; one scale across heroes |
+| T48 | Location пасіка (modern, Паливода hives, monitors on the apiary), layered 9:16 | the picture at 1080 x 1920 in layers; he looks at it |
+| T49 | The other five locations: лабораторія матковивідника, зимівник, пасічна майстерня, веранда біля хати, ярмарок; plus `hut` and `den` redrawn, so old scripts still have a place | a sheet of all locations; he looks at it; each id has layers and a still |
+| T50 | Screens as places: per episode, a drawn still of the phone (messages) and of the laptop or monitor (code typed) with that episode's text, in the new style | an episode with `phone` and `monitor` shots gets both stills; the text is the episode's, word for word |
+| T51 | `beekeeper beats`: `episode.yaml` -> `script/v1.1` per language (beats, lines with `length_s`, actions, cast); the location catalogue `art/drawn/places.yaml` (id + description) | 007 gives valid DE and UA scripts; `director direct` takes them with `--places` (needs D-place) |
+| T52 | `beekeeper assets` for `drawn`: heroes (parts, points, moves), scenes per place, voices per line id, captions, sounds -> `assets.yaml` | `assembly check` passes on the pilot's plan and assets |
+| T53 | Build through director and assembly per language; cover as frame 0; classic render as fallback with a message to him; render hashes so a rerun skips | the pilot builds both languages and passes `beekeeper check`; a failing assembly gives the classic reel and a message |
+| T54 | Pilot reel: Pylyp and Бзинька on the apiary (an existing episode or a short pilot script), DE and UA | **his look**: does the new style suit the factory |
+| T55 | Switch the release to `drawn` after his "так": the script job stops naming scenes (prompts say what happens, the director picks the place), `style.yaml` `drawn`, rollback tried once | one release in the new style without a fallback; rollback gives the classic reel |
+
+Order: T44; then T45, T48 and T51 in parallel; T46-T47 and T49-T50 next; T52-T53 after D-place
+and A-scene; T54 needs T45, T46, T48, T52, T53; T55 last.
