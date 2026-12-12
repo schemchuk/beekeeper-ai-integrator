@@ -87,7 +87,7 @@ Each project does its own job. postpilot publishes under R1-R4, which it has shi
 - F5.3 Failure: retry, then a Telegram alert to him in plain words. Never a second release of
   the same episode after publishing started.
 
-### F8. The Hivewood look (interview round 5, 2026-12-12; PROPOSED until his "так")
+### F8. The Hivewood look (interview round 5; ACCEPTED, Volodymyr, 2026-12-12)
 - F8.1 The reels look like Hivewood's: drawn full-body heroes with walk cycles and views,
   drawn layered 9:16 locations, shots planned by the studio's director, rendered by assembly.
   World, heroes, voices, words, both languages, captions and the cover rule stay.

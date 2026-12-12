@@ -1,6 +1,6 @@
 # 013. The Hivewood look: drawn art, director, assembly
 
-Status: PROPOSED (2026-12-12, spec F8, interview round 5).
+Status: ACCEPTED (Volodymyr, 2026-12-12, spec F8, interview round 5).
 
 ## Context
 

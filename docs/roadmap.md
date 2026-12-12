@@ -110,7 +110,7 @@ source of the numbers F6 needs; Hivewood writes the same files (its T23).
 | T42 | His replies to viewers' comments (the producer's T27, postpilot ADR 030; track D "так" and H8 2026-12-04: replies go out in his name, each only after his approval): `beekeeper reply <episode> --comment <id> --said --reason` writes a request to `work/replies/` (one per comment, 20 a day); the clock runs the `reply` job (his words, German, the comment marked as data, checked in code: 500 characters, no мат, links or hashtags), he taps approve or reject in the chat, then `reply/<episode>-r<n>` goes to postpilot; the public release names the comment id only | a request becomes a preview; approve -> release, reject -> nothing; nothing is released unapproved or without the job's text |
 | T43 | The daily stats export retries after a failure (2026-12-11: `beekeeper-stats.service` died on a `ConnectError` while the network blinked, and nothing ran again until the next day; his word: retry every hour, at most 7 starts a day): `deploy/beekeeper-stats.service` gets `Restart=on-failure`, `RestartSec=1h`, `StartLimitIntervalSec=23h`, `StartLimitBurst=7`; the live units pick it up with `daemon-reload` | a test pins the five settings; a scaled-down probe unit shows the restart and the limit; the next day's timer start is not blocked by the limit; `docs/factory.md` says so |
 
-## M7. The Hivewood look (spec F8, ADR 013; PROPOSED until his "так")
+## M7. The Hivewood look (spec F8, ADR 013; ACCEPTED, Volodymyr, 2026-12-12)
 
 Ordered by the producer (2026-12-12). Releases go on in today's look until T55; nothing here
 may break a Tue/Thu release. Tasks in the director and assembly are theirs, built by their own
