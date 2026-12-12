@@ -106,8 +106,10 @@ systemctl --user disable --now beekeeper-factory   # switch it off
 - Script (T30, `factory/script.py`, `prompts/script.md`): at T-3d 02:00 (or the first
   tick after it, while the slot is open) the head of the queue gets its release slot and
   the brain writes `episode.yaml`. The brain answers the YAML as text; the factory writes
-  `episodes/<nnn>-<slug>/episode.yaml`, runs the `beekeeper validate` checks plus its own
-  (id, slug, release, drawn scenes `hut`/`den`, known sfx) and gives a failing script back
+  `episodes/<nnn>-<slug>/episode.yaml` (the task names the look, `Look: drawn`), runs the `beekeeper validate` checks plus its own
+  (id, slug, release, known sfx; the look of `characters/style.yaml`: in `drawn` no shot names
+  a scene, the director picks the place and `action` says where it happens; in `classic` only
+  the drawn scenes `hut`/`den`) and gives a failing script back
   with its problems, up to 3 tries. A failed round is an alert; the next tick tries again,
   at most 3 rounds per slot (`work/factory/script-rounds.yaml`), then the idea stays in
   the queue and a Claude session is needed. A passing script binds the idea to the slot

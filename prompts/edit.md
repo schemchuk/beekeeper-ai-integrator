@@ -16,9 +16,11 @@ your last attempt with the problems `beekeeper validate` found.
   factory marks every changed German word for him, so a needless change is noise).
 - If the edit touches the cover or the post (or the old text no longer fits the new
   story), change those blocks too, by the same rules as in `prompts/script.md` §2.
-- Keep everything else: `id`, `slug`, `release`, `scenes`, the structure and keys. Only
-  `hut` and `den` scenes, the known cameras and `sfx` (`keyboard`, `phone-buzz`), and the
-  `who` values from `characters/cast.yaml`.
+- Keep everything else: `id`, `slug`, `release`, `scenes`, the structure and keys. A script
+  whose shots name no `scene` keeps naming none (the drawn look: the director picks the
+  place; say where it happens in `action`); a script that names scenes keeps them, only
+  `hut` and `den`. The known cameras and `sfx` (`keyboard`, `phone-buzz`), and the `who`
+  values from `characters/cast.yaml`.
 - Nothing may make Volodymyr blush; Pylyp offers, never begs; the biography stays implied.
 - Flavoured lines keep their `flavour` mark (`his` or `"folk:<id>"`, `prompts/script.md`
   §2a). A line he dictates is `his` if it is flavoured, else plain (no mark). A new

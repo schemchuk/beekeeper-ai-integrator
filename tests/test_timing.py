@@ -225,3 +225,21 @@ def test_sfx_events_point_at_their_wav(episode):
     tl = build_timeline(episode, clips(), "ua", sfx_audio={"phone-buzz": "sfx/phone-buzz.wav"})
     events = [e for line in tl["lines"] for e in line["sfx"]]
     assert len(events) == 4 and all(e["audio"] == "sfx/phone-buzz.wav" for e in events)
+
+
+def test_a_script_naming_no_scene_stands_in_the_hut(episode):
+    """Written for the drawn look (T55), built classic: every shot in Pylyp's hut."""
+    tl = build_timeline(episode, clips(), "ua")
+    assert [line["shot"]["scene"] for line in tl["lines"]] == [timing.CLASSIC_ROOM] * 4
+    assert all("scene" not in line.shot for line in episode.lines)  # the episode is untouched
+
+
+def test_named_scenes_stay_as_written(tmp_path):
+    text = EPISODE.replace(
+        '  - who: pylyp\n    ua: "Ти знаєш?"',
+        '  - who: pylyp\n    shot: {scene: den}\n    ua: "Ти знаєш?"',
+    ).replace("lines:", 'scenes: {den: "the den"}\nlines:')
+    (tmp_path / "episode.yaml").write_text(text, encoding="utf-8")
+    ep = load_episode(tmp_path, {"pylyp", "bee"})
+    tl = build_timeline(ep, clips(), "ua")
+    assert [line["shot"].get("scene") for line in tl["lines"]] == [None, "den", None, None]

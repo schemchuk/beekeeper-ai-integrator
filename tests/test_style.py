@@ -17,8 +17,9 @@ def test_no_file_means_classic(tmp_path):
     assert style.load(tmp_path) == style.Style("classic", "default")
 
 
-def test_the_repo_builds_classic():
-    assert style.load(ROOT).name == "classic"
+def test_the_repo_builds_drawn():
+    """His "так" to the pilot (T55): the release builds drawn; rollback is this one word."""
+    assert style.load(ROOT) == style.Style("drawn", "characters/style.yaml")
 
 
 def test_file_says_drawn(tmp_path):

@@ -1,6 +1,8 @@
 # Which look the reels are built in (spec F8, ADR 013, T44); art spec: docs/art/drawn-style.md.
 # Read by every `beekeeper build`, so the factory's builds follow it; a missing file means
-# classic. `classic` is today's reel; `drawn` is the Hivewood look (drawn heroes and locations,
-# director and assembly). It stays `classic` until he accepts a drawn pilot reel (T54-T55);
-# going back is changing one word here. `beekeeper build --style drawn` makes a pilot build.
-style: classic   # classic | drawn
+# classic. `classic` is the old reel (Remotion, hut and den); `drawn` is the Hivewood look
+# (drawn heroes and locations, director and assembly). `drawn` since his "так" to the pilot
+# reel (T54-T55, 2026-12-12). Rollback: change the one word below to `classic`; scripts
+# written for `drawn` name no scene and build classic in the hut. A failed drawn build gives
+# the classic reel by itself (`fallback.txt`, T53). `beekeeper build --style <look>` overrides.
+style: drawn   # classic | drawn

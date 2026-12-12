@@ -26,6 +26,10 @@ MIN_HOLD = 1.5  # shortest time any on-screen text stays up, seconds
 STAGGER = 0.6  # delay between items of an on-screen list ("ложечку", "пів ложечки", ...)
 # Defaults of two growth levers (T40, `growth.yaml` `end_card_s`, `cover_hold_s`).
 END_CARD_MIN = 3.0
+# A script written for the drawn look names no scene (the director picks the place, F8.4,
+# T55); when such an episode is built classic (the fallback or a rollback), every shot stands
+# in Pylyp's hut, the classic room he works in.
+CLASSIC_ROOM = "hut"
 COVER_SECONDS = 0.5  # frame 0 is the cover (thumbnail), held this long before the hook
 SFX_COUNT = re.compile(r"^(?P<name>.+?)\s+x(?P<n>\d+)$")  # "phone-buzz x3"
 MOUTH_OPEN = 0.18  # frame loudness (share of the clip's loud level) that opens the mouth
@@ -166,8 +170,11 @@ def build_timeline(
         }
     cursor = cover["end"] if cover else 0
     lines = []
+    unnamed = not any(line.shot.get("scene") for line in episode.lines)
     for i, line in enumerate(episode.lines):
         entry = _line(i, line, clips.get(i), lang, cursor, audio_prefix)
+        if unnamed:
+            entry["shot"] = {**entry["shot"], "scene": CLASSIC_ROOM}
         if voices_dir is not None and entry["speech"]:
             speech = entry["speech"]
             wav = voices_dir / clips[i].file
