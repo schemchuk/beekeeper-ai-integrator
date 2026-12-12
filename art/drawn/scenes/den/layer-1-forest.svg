@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>den: the forest seen through the opening</title>
+  <rect x="0" y="0" width="1080" height="1920" rx="0" fill="#a8dcef"/>
+  <path d="M-20,900 C300,840 700,880 1100,820 L1100,1920 L-20,1920 Z" fill="#93c66c" stroke="#3a2a1e" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="287.4" y="792" width="25.2" height="108" rx="0" fill="#7a5a3e" stroke="#3a2a1e" stroke-width="5.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M214.5,765 a63,63 0 0,1 36,-108 a72,72 0 0,1 108,-9 a63,63 0 0,1 27,117 a45,45 0 0,1 -54,54 l-72,0 a45,45 0 0,1 -45,-54 Z" fill="#5e9c55" stroke="#3a2a1e" stroke-width="5.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M246,792 q63,27 135,-27 q-9,40.5 -45,45 l-63,0 q-22.5,-4.5 -27,-18 Z" fill="#4b8445"/>
+  <rect x="636" y="760" width="28" height="120" rx="0" fill="#7a5a3e" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M555,730 a70,70 0 0,1 40,-120 a80,80 0 0,1 120,-10 a70,70 0 0,1 30,130 a50,50 0 0,1 -60,60 l-80,0 a50,50 0 0,1 -50,-60 Z" fill="#5e9c55" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M590,760 q70,30 150,-30 q-10,45 -50,50 l-70,0 q-25,-5 -30,-20 Z" fill="#4b8445"/>
+  <rect x="888.8" y="824" width="22.4" height="96" rx="0" fill="#7a5a3e" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M824,800 a56,56 0 0,1 32,-96 a64,64 0 0,1 96,-8 a56,56 0 0,1 24,104 a40,40 0 0,1 -48,48 l-64,0 a40,40 0 0,1 -40,-48 Z" fill="#5e9c55" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M852,824 q56,24 120,-24 q-8,36 -40,40 l-56,0 q-20,-4 -24,-16 Z" fill="#4b8445"/>
+</svg>
