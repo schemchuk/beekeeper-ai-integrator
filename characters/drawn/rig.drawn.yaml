@@ -7,6 +7,9 @@
 # Heroes join as they are drawn: T45 Пилип, T46 Бзинька, T47 Медунко, Сірий, Колючка.
 # A flyer (`flies: true`, Бзинька) has no legs: the shadow, wings, arms, body and head instead,
 # her wing roots as `points.<wing>.pivot`.
+# A quadruped (`kind: quadruped`, Колючка) has four legs: leg-front-b, leg-back-b, body,
+# leg-front-a, leg-back-a, head. A hero may list its own `parts` (Сірий: a tail and a bag);
+# a part in `points` turns on its own loop (`own`) or follows another part (`parent`).
 
 adapter: remotion-2d
 draws: [idle, talking, point, shrug, laugh, walk, wave, sit, carry, look_around, hands_on_hips, head_shake, typing, fly]
@@ -464,3 +467,111 @@ heroes:
             - {leg-front: 0, leg-back: 0, arm-front: 2, arm-back: -1, lift: 5, sway: 0}
             - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 2, lift: 0, sway: -1}
             - {leg-front: 0, leg-back: 0, arm-front: -2, arm-back: 1, lift: 5, sway: 0}
+
+  # Колючка walks on four legs (assembly's quadruped): `a` the near pair, in front of his body,
+  # `b` the far pair, behind it; the head last, so his snout is always in front. A four-beat
+  # patter, each leg a quarter cycle after the one before (back-a, front-a, back-b, front-b).
+  # No arms, so no wave, point or carry.
+  koliuchka:
+    kind: quadruped
+    svg: characters/drawn/koliuchka.svg
+    height: 114  # canvas units from the feet to the tips of his spines (one scale for all, T47)
+    colours:  # from characters/koliuchka.svg; the badge in the shared monitor cyan
+      spines: '#4a3426'
+      coat: '#7a5a44'
+      tips: '#ffc44d'
+      face: '#d9bf9c'
+      feet: '#5a4030'
+      badge: '#3fd0e0'
+    neck: [150, 386]
+    front: [166, 374]
+    back: [134, 374]
+    legs:
+      leg-front-a:
+        hip: [166, 374]
+        knee: [166, 388]
+      leg-front-b:
+        hip: [134, 374]
+        knee: [134, 388]
+      leg-back-a:
+        hip: [184, 374]
+        knee: [184, 388]
+      leg-back-b:
+        hip: [116, 374]
+        knee: [116, 388]
+    blink: 3
+    walk:
+      cycle: 16
+      phases:
+        - {leg-front-a: 0, leg-front-b: 0, leg-back-a: 4, leg-back-b: -4, head: 1, lift: 0, sway: 1}
+        - {leg-front-a: 4, leg-front-b: -4, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}
+        - {leg-front-a: 0, leg-front-b: 0, leg-back-a: -4, leg-back-b: 4, head: -1, lift: 0, sway: -1}
+        - {leg-front-a: -4, leg-front-b: 4, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}
+    moves: [idle, talking, walk, look_around, head_shake]
+    cycles:
+      look_around:
+        cycle: 48
+        phases:
+          - {turn: -1, head: -4}
+          - {turn: 0, head: 0}
+          - {turn: 1, head: 4}
+          - {turn: 0, head: 0}
+      # grumpy and quick: "не лізь"
+      head_shake:
+        cycle: 10
+        phases:
+          - {turn: 0, head: 0}
+          - {turn: -0.8, head: -4}
+          - {turn: 0, head: 0}
+          - {turn: 0.8, head: 4}
+    views:
+      side:
+        svg: characters/drawn/koliuchka-side.svg
+        neck: [200, 380]
+        front: [178, 374]
+        back: [112, 374]
+        legs:
+          leg-front-a:
+            hip: [178, 374]
+            knee: [178, 388]
+          leg-front-b:
+            hip: [166, 374]
+            knee: [166, 388]
+          leg-back-a:
+            hip: [112, 374]
+            knee: [112, 388]
+          leg-back-b:
+            hip: [124, 374]
+            knee: [124, 388]
+        walk:
+          cycle: 16
+          phases:
+            - {leg-front-a: 0, leg-front-b: 0, leg-back-a: 24, leg-back-b: -24, head: 2, lift: 0, sway: 1}
+            - {leg-front-a: 24, leg-front-b: -24, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}
+            - {leg-front-a: 0, leg-front-b: 0, leg-back-a: -24, leg-back-b: 24, head: -2, lift: 0, sway: 1}
+            - {leg-front-a: -24, leg-front-b: 24, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}
+      back:
+        svg: characters/drawn/koliuchka-back.svg
+        neck: [150, 386]
+        front: [166, 374]
+        back: [134, 374]
+        legs:
+          leg-front-a:
+            hip: [166, 374]
+            knee: [166, 388]
+          leg-front-b:
+            hip: [134, 374]
+            knee: [134, 388]
+          leg-back-a:
+            hip: [184, 374]
+            knee: [184, 388]
+          leg-back-b:
+            hip: [116, 374]
+            knee: [116, 388]
+        walk:
+          cycle: 16
+          phases:
+            - {leg-front-a: 0, leg-front-b: 0, leg-back-a: 4, leg-back-b: -4, head: 1, lift: 0, sway: 1}
+            - {leg-front-a: 4, leg-front-b: -4, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}
+            - {leg-front-a: 0, leg-front-b: 0, leg-back-a: -4, leg-back-b: 4, head: -1, lift: 0, sway: -1}
+            - {leg-front-a: -4, leg-front-b: 4, leg-back-a: 0, leg-back-b: 0, head: 0, lift: 2, sway: 0}

@@ -44,8 +44,13 @@ reads it before T45 starts.
     arms for `wave` and `point`); `flies: true` in the rig, wing roots in `points`, `flap` a
     fast beat (6 frames), `fly` a small bob; the side view beats both wings together.
   - Колючка walks on four legs (assembly's quadruped): `leg-front-a/b`, `leg-back-a/b`, the
-    spines in `body`, `head` with `muzzle`.
-  - Сірий holds his postbag: `bag` with `parent: arm-back`, so it stays in the hand.
+    spines in `body`, `head` with `muzzle`. Drawn (T47): `kind: quadruped` in the rig, back to
+    front `leg-front-b`, `leg-back-b`, `body`, `leg-front-a`, `leg-back-a`, `head` (the `a` pair
+    is the near one, the head last so his snout is always in front); no arms; a four-beat walk
+    that turns every leg; `front` and `back` are where his fore and hind legs join the body.
+  - Сірий holds his postbag: `bag` with `parent: arm-back`, so it stays in the hand. Drawn (T47):
+    his own `parts` list in the rig, `tail` first (behind everything, `own: swish`), `bag` right
+    after `arm-back`.
 - **Movements** start with Hivewood's: `idle talking point shrug laugh walk wave sit carry
   look_around hands_on_hips head_shake`; Pylyp adds `sit` at a computer and `typing` (T45).
 - **Line** one outline weight for every hero and scene: 3 units at 300 x 400, round caps and
@@ -67,7 +72,7 @@ reads it before T45 starts.
   scenes: flat shapes, the files tested against the tool); `--sheet` writes
   `art/drawn/sheets/<id>.png` with every view and movement (a small hero shown bigger there).
   `tools/drawn_clip.py` renders a short clip of the drawn heroes on the drawn apiary through
-  assembly (heroes as `assets/v1.5` by `beekeeper.drawn_rig.asset_hero`), for him to look at. From the photo of 2026-12-12 he
+  assembly (`--clip bzynka` her flight, `--clip walk` the three others walking) (heroes as `assets/v1.5` by `beekeeper.drawn_rig.asset_hero`), for him to look at. From the photo of 2026-12-12 he
   has a long grey moustache; the photo lives in `~/.local/share/beekeeper/reference/`.
 
 ## Locations

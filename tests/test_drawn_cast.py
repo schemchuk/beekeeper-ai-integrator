@@ -6,6 +6,7 @@ biggest, the bee smallest)."""
 import importlib.util
 import re
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -19,13 +20,20 @@ spec = importlib.util.spec_from_file_location("drawn_heroes", ROOT / "tools/draw
 drawn = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(drawn)
 
-CAST = ["medunko", "siryi"]
+CAST = ["medunko", "siryi", "koliuchka"]
 VIEWS = ["front", "side", "back"]
 # docs/art/drawn-style.md: heights from the feet, in canvas units
-HEIGHTS = {"medunko": (375, 395), "pylyp": (330, 350), "siryi": (310, 335), "bzynka": (64, 80)}
+HEIGHTS = {
+    "medunko": (375, 395),
+    "pylyp": (330, 350),
+    "siryi": (310, 335),
+    "koliuchka": (100, 120),
+    "bzynka": (64, 80),
+}
 CLASSIC_KEYS = {
     "medunko": ("fur", "belly", "muzzle", "nightcap", "pompom"),
     "siryi": ("fur", "light", "eyes", "cap", "badge", "bag", "letter"),
+    "koliuchka": ("spines", "coat", "tips", "face", "feet"),
 }
 
 
@@ -58,6 +66,7 @@ def test_one_scale_for_all_heroes():
         assert low <= heroes[hero]["height"] <= high, hero
     assert heroes["medunko"]["height"] == 398 - drawn.BEAR_TOP
     assert heroes["siryi"]["height"] == 398 - drawn.WOLF_TOP
+    assert heroes["koliuchka"]["height"] == 398 - drawn.HOG_TOP
     order = sorted(heroes, key=lambda h: heroes[h]["height"], reverse=True)
     assert order[0] == "medunko" and order[-1] == "bzynka"
 
@@ -159,3 +168,69 @@ def test_a_missing_own_part_is_named(tmp_path):
 
     found = _broken(tmp_path, change)
     assert any("siryi (back)" in p and "lacks part ids bag" in p for p in found)
+
+
+def _top(svg: str) -> float:
+    """The highest point of the drawn figure: the y of its topmost tip, in canvas units."""
+    ys = [float(y) for y in re.findall(r"[ML](?:-?[\d.]+) (-?[\d.]+)", svg)]
+    ys += [
+        float(c) - float(r)
+        for c, r in re.findall(r'<circle cx="[\d.]+" cy="([\d.]+)" r="([\d.]+)"', svg)
+    ]
+    return min(ys)
+
+
+def test_koliuchka_is_as_tall_as_his_rig_says():
+    for view in VIEWS:
+        assert abs(_top(_svg("koliuchka", view)) - drawn.HOG_TOP) <= 4, view
+
+
+@pytest.mark.parametrize("view", VIEWS)
+def test_koliuchka_walks_on_four_legs_with_his_spines_on_the_body(view):
+    svg = _svg("koliuchka", view)
+    ids = re.findall(r'<g id="([^"]+)"', svg)
+    assert [i for i in ids if i in drawn_rig.QUAD_PARTS] == list(drawn_rig.QUAD_PARTS)
+    assert not any(i.startswith("arm") for i in ids), "no arms"
+    body = _group(svg, "body")
+    assert drawn.SPINE in body and drawn.HONEY_TIP in body  # the honey-tipped spines
+    if view != "back":
+        assert drawn.CYAN in body and "#c8202e" not in svg  # the badge, never a red cross
+    ET.fromstring(svg)
+
+
+def test_assembly_gets_a_quadruped_with_a_four_beat_walk():
+    asset = drawn_rig.asset_hero(_rig(), "koliuchka")
+    assert asset["parts"] == list(drawn_rig.QUAD_PARTS)
+    for rig, moves in [(asset["rig"], asset["moves"])] + [
+        (v["rig"], v["moves"]) for v in asset["views"].values()
+    ]:
+        assert set(drawn_rig.QUAD_LEGS) <= set(rig["points"])
+        phases = moves["walk"]["phases"]
+        for leg in drawn_rig.QUAD_LEGS:
+            assert any(p[leg] for p in phases), leg
+    assert not {"wave", "point", "carry"} & set(_rig()["heroes"]["koliuchka"]["moves"])
+
+
+def test_a_quadruped_leg_left_still_or_missing_is_named(tmp_path):
+    def change(data):
+        hog = data["heroes"]["koliuchka"]
+        for phase in hog["views"]["side"]["walk"]["phases"]:
+            phase["leg-back-b"] = 0
+
+    found = _broken_rig(tmp_path, change)
+    assert "koliuchka (side): the walk leaves leg-back-b still" in found
+
+    def lose_knee(data):
+        data["heroes"]["koliuchka"]["legs"]["leg-front-b"].pop("knee")
+
+    with pytest.raises(drawn_rig.RigError, match="koliuchka.legs.leg-front-b.knee is missing"):
+        _broken_rig(tmp_path / "again", lose_knee)
+
+
+def _broken_rig(tmp_path: Path, change) -> list[str]:
+    shutil.copytree(ROOT / "characters", tmp_path / "characters")
+    path = tmp_path / style.DRAWN_RIG
+    data = yaml.safe_load(path.read_text(encoding="utf-8"))
+    change(data)
+    path.write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    return drawn_rig.problems(tmp_path)
