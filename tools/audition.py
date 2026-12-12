@@ -55,18 +55,60 @@ PIPER = [
     ("siryi", "ua", "piper-mykyta-wolf", {"model": UA_PIPER, "speaker": 1}, FX_WOLF),
     ("koliuchka", "ua", "piper-mykyta-hedgehog", {"model": UA_PIPER, "speaker": 1}, FX_HEDGEHOG),
     ("pylyp", "ua", "piper-mykyta (як в 001)", {"model": UA_PIPER, "speaker": 1}, None),
-    ("pylyp", "de", "piper-thorsten (як в 001)", {"model": DE_DIR / "de_DE-thorsten-medium.onnx"}, None),
+    (
+        "pylyp",
+        "de",
+        "piper-thorsten (як в 001)",
+        {"model": DE_DIR / "de_DE-thorsten-medium.onnx"},
+        None,
+    ),
     ("bzynka", "de", "piper-ramona-bee", {"model": DE_DIR / "de_DE-ramona-low.onnx"}, FX_BEE),
     ("bzynka", "de", "piper-eva_k-bee", {"model": DE_DIR / "de_DE-eva_k-x_low.onnx"}, FX_BEE),
     ("bzynka", "de", "piper-kerstin-bee", {"model": DE_DIR / "de_DE-kerstin-low.onnx"}, FX_BEE),
-    ("medunko", "de", "piper-thorsten-sleepy-bear", {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 5}, FX_BEAR),
-    ("medunko", "de", "piper-karlsson-bear", {"model": DE_DIR / "de_DE-karlsson-low.onnx"}, FX_BEAR),
-    ("medunko", "de", "piper-thorsten-amused-bear", {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 0}, FX_BEAR),
+    (
+        "medunko",
+        "de",
+        "piper-thorsten-sleepy-bear",
+        {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 5},
+        FX_BEAR,
+    ),
+    (
+        "medunko",
+        "de",
+        "piper-karlsson-bear",
+        {"model": DE_DIR / "de_DE-karlsson-low.onnx"},
+        FX_BEAR,
+    ),
+    (
+        "medunko",
+        "de",
+        "piper-thorsten-amused-bear",
+        {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 0},
+        FX_BEAR,
+    ),
     ("siryi", "de", "piper-pavoque-wolf", {"model": DE_DIR / "de_DE-pavoque-low.onnx"}, FX_WOLF),
-    ("siryi", "de", "piper-thorsten-drunk-wolf", {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 3}, FX_WOLF),
+    (
+        "siryi",
+        "de",
+        "piper-thorsten-drunk-wolf",
+        {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 3},
+        FX_WOLF,
+    ),
     ("siryi", "de", "piper-karlsson-wolf", {"model": DE_DIR / "de_DE-karlsson-low.onnx"}, FX_WOLF),
-    ("koliuchka", "de", "piper-thorsten-disgusted-hedgehog", {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 2}, FX_HEDGEHOG),
-    ("koliuchka", "de", "piper-pavoque-hedgehog", {"model": DE_DIR / "de_DE-pavoque-low.onnx"}, FX_HEDGEHOG),
+    (
+        "koliuchka",
+        "de",
+        "piper-thorsten-disgusted-hedgehog",
+        {"model": DE_DIR / "de_DE-thorsten_emotional-medium.onnx", "speaker": 2},
+        FX_HEDGEHOG,
+    ),
+    (
+        "koliuchka",
+        "de",
+        "piper-pavoque-hedgehog",
+        {"model": DE_DIR / "de_DE-pavoque-low.onnx"},
+        FX_HEDGEHOG,
+    ),
 ]
 
 
@@ -88,8 +130,17 @@ def apply_fx(src: Path, fx) -> None:
     pitch, tempo = fx
     tmp = src.with_suffix(".fx.wav")
     subprocess.run(
-        ["ffmpeg", "-v", "error", "-y", "-i", str(src), "-af",
-         f"rubberband=pitch={pitch}:tempo={tempo}", str(tmp)],
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-y",
+            "-i",
+            str(src),
+            "-af",
+            f"rubberband=pitch={pitch}:tempo={tempo}",
+            str(tmp),
+        ],
         check=True,
     )
     tmp.replace(src)
@@ -137,12 +188,20 @@ def main() -> None:
     a = ap.parse_args()
     if a.only in (None, "piper"):
         for char, lang, label, args, fx in PIPER:
-            render(char, lang, label, lambda t, d, args=args, lang=lang: run_piper(t, lang, args, d), fx)
+            render(
+                char,
+                lang,
+                label,
+                lambda t, d, args=args, lang=lang: run_piper(t, lang, args, d),
+                fx,
+            )
     if a.only in (None, "holos"):
         import holos_engine
+
         holos_engine.run(render, LINES, VOLODYMYR_REF, (FX_BEE, FX_BEAR, FX_WOLF, FX_HEDGEHOG))
     if a.only in (None, "chatterbox"):
         import chatterbox_engine
+
         chatterbox_engine.run(render, LINES, VOLODYMYR_REF)
     build_index()
 

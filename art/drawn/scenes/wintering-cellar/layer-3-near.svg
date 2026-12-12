@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>wintering-cellar: steps, a bucket</title>
+  <path d="M-10,1560 H260 V1640 H160 V1720 H60 V1800 H-10 Z" fill="#7a6650" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M-10,1640 H160 M-10,1720 H60" fill="none" stroke="#3a2a1e" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M820,1880 l150,0 l-20,-150 l-110,0 Z" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="895" cy="1730" rx="55" ry="12" fill="#b9c0c7" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+</svg>

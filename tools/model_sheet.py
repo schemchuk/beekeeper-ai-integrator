@@ -55,9 +55,16 @@ def main() -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".html", delete=False) as f:
         f.write(build_html())
     subprocess.run(
-        ["chromium", "--headless", "--hide-scrollbars", f"--screenshot={out.resolve()}",
-         f"--window-size=1180,{height}", f"file://{f.name}"],
-        check=True, capture_output=True,
+        [
+            "chromium",
+            "--headless",
+            "--hide-scrollbars",
+            f"--screenshot={out.resolve()}",
+            f"--window-size=1180,{height}",
+            f"file://{f.name}",
+        ],
+        check=True,
+        capture_output=True,
     )
     Path(f.name).unlink()
     print(out)
