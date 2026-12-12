@@ -117,6 +117,10 @@ also runs alone, and unchanged work is skipped), then the handoff:
 .venv/bin/beekeeper handoff episodes/003-vechir-z-sirym --release-at 2026-12-01T08:00:00+01:00
 ```
 
+For the drawn look (M7), `beekeeper beats <episode>` turns the episode and its voiced
+timelines into the director's `script/v1.1` per language (`script-de.json`, `script-ua.json`);
+`director direct --places art/drawn/places.yaml` then picks a drawn location for every shot.
+
 `check` holds the reels to the output contract: MP4, H.264 yuv420p, 1080x1920, 30 fps,
 AAC 48 kHz, 3-90 s, under 20 MB. Needs `ffmpeg`/`ffprobe` on the PATH.
 

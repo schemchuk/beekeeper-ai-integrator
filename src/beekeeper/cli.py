@@ -60,6 +60,10 @@ def build_parser() -> argparse.ArgumentParser:
     _episode_args(check)
     post = sub.add_parser("post", help="feed text from the post block: post_<lang>.txt")
     _episode_args(post)
+    beats = sub.add_parser(
+        "beats", help="the director's script/v1.1 per language: script-<lang>.json (T51)"
+    )
+    _episode_args(beats)
     build = sub.add_parser("build", help="voices -> timing -> render -> post -> check")
     _episode_args(build)
     build.add_argument("--force", action="store_true", help="render even if nothing changed")
@@ -335,6 +339,26 @@ def cmd_timing(episode: Path, cast: Path, langs: list[str] | None, out: Path) ->
     return status
 
 
+def cmd_beats(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> int:
+    from beekeeper import beats
+
+    try:
+        ep = load_episode(episode, load_cast(cast))
+    except EpisodeError as e:
+        print("\n".join(e.problems), file=sys.stderr)
+        return 1
+    status = 0
+    for lang in langs or ["de", "ua"]:
+        try:
+            path = beats.write(ep, out / f"{ep.id}-{ep.slug}", lang)
+        except beats.BeatsError as e:
+            print("\n".join(e.problems), file=sys.stderr)
+            status = 1
+            continue
+        print(f"ok: {lang} -> {path}")
+    return status
+
+
 def cmd_validate(episode: Path, cast: Path) -> int:
     try:
         ep = load_episode(episode, load_cast(cast))
@@ -472,6 +496,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_check(args.episode, args.cast, args.lang, args.out)
     if args.command == "post":
         return cmd_post(args.episode, args.cast, args.lang, args.out)
+    if args.command == "beats":
+        return cmd_beats(args.episode, args.cast, args.lang, args.out)
     if args.command == "build":
         return cmd_build(args.episode, args.cast, args.lang, args.out, args.force, args.style)
     if args.command == "handoff":

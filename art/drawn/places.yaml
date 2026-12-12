@@ -1,0 +1,21 @@
+# The locations of the drawn style (spec F8.3, ADR 013, docs/art/drawn-style.md; T51).
+# The director picks each shot's place from this list by its `about` (`director direct
+# --places`, its T20); assembly draws the scene of that id (`art/drawn/scenes/<id>/`).
+# One picture per location, no times of day; every location has a screen a hero can stand at.
+# The phone and laptop close-ups are per-episode places, added to an episode's copy (T50).
+- id: apiary
+  about: A modern apiary in a meadow, Паливода hives in rows, monitors on posts among the hives and a laptop on a stand; outdoor work with the bees in the warm season.
+- id: queen-lab
+  about: The queen breeder's lab, instrumental insemination stand under a microscope, incubators with displays, a monitor with queen records; queen rearing and selection.
+- id: wintering-cellar
+  about: The wintering cellar, hives on racks, ventilation ducts, a climate-control panel with a screen; winter, the bees asleep, quiet checks.
+- id: workshop
+  about: The beekeeper's workshop, machines, new hive boxes and frames, a computer driving a machine; building, repairing, inventing.
+- id: veranda
+  about: The veranda by the house with a view of the apiary, a table with herbal tea and honey, a laptop; talks with guests, reading mail and messages, evenings.
+- id: fair
+  about: A honey stall at a fair, jars and handmade goods, a tablet as the till; selling, customers, prices, the public.
+- id: hut
+  about: Pylyp's hut inside, a table with a laptop and herbal tea, a shelf of honey jars; the scripts of the first episodes, home talks indoors.
+- id: den
+  about: Medunko the bear's den in the forest; the bear at home, asleep in winter, dreaming of honey.
