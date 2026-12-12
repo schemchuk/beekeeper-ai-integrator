@@ -75,3 +75,14 @@ slots:
   messages:
     script: 85
     reel: 93
+- release: '2026-12-15T08:00:00+01:00'
+  state: scripted
+  idea:
+    id: 5
+    title: Бджола не жалить, а учить
+    source: bible/stories/2026-12-03-telegram-810669380.md
+    added: '2026-12-03T14:00:38.182358+01:00'
+  episode: 008-bdzhola-ne-zhalyt-a-uchyt
+  times:
+    planned: '2026-12-12T02:01:46.319156+01:00'
+    scripted: '2026-12-12T02:01:46.319156+01:00'

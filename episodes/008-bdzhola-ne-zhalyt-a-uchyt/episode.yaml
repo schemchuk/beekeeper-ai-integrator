@@ -1,0 +1,120 @@
+# Episode 008: Бджола не жалить, а учить / Die Biene sticht nicht, sie lehrt
+# Draft v1, 2026-12-12, from idea 17 (bible/ideas.md, story 2026-12-03-telegram-810669380).
+# Built on his saying about the bee that teaches instead of stinging, shaped, not pasted.
+# The idea was seeded for spring/summer; the release is mid-December, so the sting comes
+# in winter form: the hive is closed, and the one who stings is the monthly report. Someone
+# in bookkeeping renamed an Excel column, the report crashed. Pylyp does not swear at it:
+# the sting is a lesson. The script now checks the columns every morning and "barks" at
+# bookkeeping before the report breaks. In the end the script stings too, and teaches.
+# IT pain: an automated report that breaks because someone renamed a column in Excel.
+# Season: winter, the hive is closed (contact by Wi-Fi), Isegrim visits in the evening,
+# Bsinka reviews remotely, Medunko and Pieks sleep (not in this episode).
+# Slot: Tuesday 2026-12-15 08:00 Europe/Berlin. Waits for Volodymyr's edits.
+id: "008"
+slug: bdzhola-ne-zhalyt-a-uchyt
+season: winter
+target_length: 40-50 s
+release: "2026-12-15T08:00:00+01:00"
+title:
+  ua: "Бджола не жалить, а учить"
+  de: "Die Biene sticht nicht, sie lehrt"
+seed: "Idea 17 (bible/ideas.md): a sting is a lesson, not an attack; in winter the sting is a crashed report, and Pylyp turns it into a check that teaches; source bible/stories/2026-12-03-telegram-810669380.md"
+
+cover:
+  who: [pylyp, bzynka]
+  monitor:
+    ua: "❌ Колонку «Виручка» не знайдено\nХтось перейменував."
+    de: "❌ Spalte „Umsatz“ nicht gefunden\nJemand hat umbenannt."
+
+post:
+  hook:
+    ua: "Місячний звіт упав, бо хтось перейменував колонку в Excel. Знайомо?"
+    de: "Der Monatsbericht stürzt ab, weil jemand eine Excel-Spalte umbenannt hat. Kennen Sie das?"
+  grain:
+    ua: "Нехай кожна автоматизація спершу перевіряє, що їй дали: назви колонок, формати, порожні рядки. Якщо щось не так, вона одразу пише короткого листа відділу, ще до того, як звіт стане хибним. Гучна помилка зранку дешевша за тиху хибну цифру."
+    de: "Lassen Sie jede Automatisierung zuerst ihre Eingaben prüfen: Spaltennamen, Formate, leere Zeilen. Bei einer Abweichung schickt sie sofort eine kurze Mail an die Fachabteilung, bevor der Bericht falsch wird. Ein lauter Fehler am Morgen ist billiger als eine stille falsche Zahl."
+  question:
+    ua: "Яка дрібна зміна востаннє поклала вам звіт?"
+    de: "Welche kleine Änderung hat bei Ihnen zuletzt einen Bericht lahmgelegt?"
+  offer:
+    ua: "Звіти, що ламаються від кожної дрібниці? Напишіть мені, зробимо їх стійкими."
+    de: "Berichte, die bei jeder Kleinigkeit brechen? Schreiben Sie mir, wir machen sie robust."
+  hashtags: [Automatisierung, Excel, Datenqualität, Mittelstand]
+
+# Shots are hints for the animation; the voice lines drive the timing.
+scenes:
+  hut: "Pylyp's hut on a winter evening, snow outside, the closed hives under snow seen through the window, laptop with a spreadsheet and an error message, a teapot with herbal tea, a honey jar with a dipper and a bunch of dried herbs on the table"
+  den: "Medunko's den in deep snow, the bear asleep in his nightcap, sucking his paw (not used in this episode)"
+
+lines:
+  - shot: {scene: hut, camera: monitor, at: hook}
+    onscreen:
+      ua: "❌ Місячний звіт: помилка\nКолонку «Виручка» не знайдено"
+      de: "❌ Monatsbericht: Fehler\nSpalte „Umsatz“ nicht gefunden"
+    sfx: keyboard
+    action: "The report run turns red; a tiny cartoon bee icon pokes the cursor like a sting. Hook: works without sound."
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "reads the screen with a cup of herbal tea, straight back, one brow up, scrolls to the column header"}
+    ua: "Звіт упав. Хтось у бухгалтерії перейменував «Виручку» на «Виручка_нова_ОСТАТОЧНА»."
+    de: "Der Bericht ist abgestürzt. Jemand in der Buchhaltung hat „Umsatz“ in „Umsatz_neu_FINAL2“ umbenannt."
+    note: "A type, never a recognisable person or company"
+
+  - who: bzynka
+    shot: {scene: hut, camera: monitor, action: "pops up on the laptop screen in her visor, arms crossed, points at an old review comment"}
+    ua: "Не спитавши броду, не лізь у воду. Я ж у рев'ю писала: перевір назви колонок!"
+    de: "Erst wägen, dann wagen. Steht in meinem Review: Spaltennamen prüfen!"
+    flavour: "folk:01M8K467CS1KC3A2GW74A3D7GA"
+    note: "DE gets the German proverb of the same sense"
+
+  - who: siryi
+    shot: {scene: hut, camera: medium, action: "leans in at the door, snow on his postman cap, peeks at the red screen"}
+    ua: "Добрий вечір. Знову звіт винен? Винувата хата, що привела Гната."
+    de: "Guten Abend. Wieder ist der Bericht schuld? Klar, schuld ist immer das Haus, nie der Gast."
+    flavour: "folk:01M8K467JG7DGTRY13TQ395FCW"
+    note: "The blame lands on the report, not on who renamed the column"
+
+  - who: pylyp
+    shot: {scene: hut, camera: close-up, action: "deadpan to camera, ironic smile, sets the cup down"}
+    ua: "Не такий страшний чорт, як його малюють. Бджола не жалить, а учить: жало — це тест, якого я не написав."
+    de: "Der Teufel ist nicht so schwarz, wie man ihn malt. Ein Stich ist nur der Test, den ich nicht geschrieben habe."
+    flavour: his
+    note: "DE has the same proverb; the bee saying is kept whole for the punchline in DE"
+
+  - who: pylyp
+    shot: {scene: hut, camera: over-the-shoulder, action: "fast typing montage: a small check runs over the column headers, a renamed one lights up yellow, a short mail to bookkeeping writes itself; a clock shows 6:00"}
+    ua: "І що б я робив, якби не вмів автоматизовувати? Тепер скрипт щоранку сам звіряє колонки і пише бухгалтерії раніше, ніж упаде звіт."
+    de: "Was täte ich bloß, wenn ich nicht automatisieren könnte? Jetzt prüft das Skript jeden Morgen die Spalten und schreibt der Buchhaltung, bevor der Bericht abstürzt."
+    flavour: his
+    note: "The situation calls for automation, never a bare \"I'll automate\" (2026-11-25)"
+    sfx: keyboard
+
+  - shot: {scene: hut, camera: monitor, action: "the check passes green; a mail icon flies off to bookkeeping"}
+    onscreen:
+      ua: "Перевірка колонок ✅ щоранку 6:00\nНазва змінилась → лист бухгалтерії 📨"
+      de: "Spaltencheck ✅ jeden Morgen 6:00\nName geändert → Mail an die Buchhaltung 📨"
+
+  - who: pylyp
+    shot: {scene: hut, camera: phone, action: "the phone buzzes, an indignant reply on the screen"}
+    ua: "Бухгалтерія обурена: «Чому ваш скрипт гавкає на нас о шостій?» Бійся не того пса, що гавка, а того, що лащиться."
+    de: "Die Buchhaltung ist empört: „Warum bellt uns Ihr Skript um sechs an?“ Hunde, die bellen, beißen nicht. Gefährlich ist der Bericht, der still und falsch ist."
+    flavour: "folk:01M8K467MBBG5T0JKXZ5RMZZPH"
+    note: "DE: the German proverb about barking dogs, then the point in plain words"
+    sfx: phone-buzz
+
+  - who: siryi
+    shot: {scene: hut, camera: close-up, action: "sly half-closed eye, sips the herbal tea, nods at the laptop"}
+    ua: "Розумна головка. І пес гавкає, і звіт цілий."
+    de: "Kluges Köpfchen. Der Hund bellt, und der Bericht bleibt heil."
+    flavour: his
+
+  - who: pylyp
+    shot: {scene: hut, camera: medium, action: "pours the wolf more herbal tea, glances at the snowy hives through the window, ironic smile to camera"}
+    ua: "Бджола не жалить, а учить. Тепер і скрипт жалить — і теж учить. Бухгалтерію."
+    de: "Die Biene sticht nicht, sie lehrt. Jetzt sticht auch mein Skript, und es lehrt auch: die Buchhaltung."
+    flavour: his
+    note: "The saying of the story, shaped as the punchline"
+
+end_card:
+  ua: "Цей мультик зібрав мій власний пайплайн: Python · TTS · Remotion. Рутину беру на себе, вам лишаю квітуче поле."
+  de: "Diesen Cartoon hat meine eigene Pipeline gebaut: Python · TTS · Remotion. Die Routine übernehme ich, Ihnen bleibt das blühende Feld."
