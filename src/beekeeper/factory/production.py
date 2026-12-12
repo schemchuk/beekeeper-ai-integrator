@@ -23,7 +23,7 @@ from datetime import datetime
 from pathlib import Path
 
 from beekeeper.episode import load_cast, load_episode
-from beekeeper.render import reel_path
+from beekeeper.render import FALLBACK_FILE, reel_path
 
 from .gitsync import GitSync
 from .handoff import GhError, GitHub, HandoffError, hand_off, tag
@@ -44,6 +44,7 @@ STOP_WORDS = {"стоп", "stop", "/stop", "зупини", "зупинити"}
 STOPPABLE = (State.SENT, State.ACCEPTED, State.BUILT, State.HANDED_OFF)
 
 REEL = "Ролик {number} «{title}» готовий, вийде {day} о 08:00. «Стоп» до виходу зупинить."
+FALLBACK = "Ролик {episode} намальований не вийшов, зібрав у старому вигляді: {problem}"
 FAILED = "{what} {episode} не вдалося: {problem}. Спробую ще раз за чверть години ({n} з {rounds})."
 GAVE_UP = "{what} {episode} так і не вдалося ({rounds} спроби): {problem}. Потрібен сеанс з Claude."
 STOPPED = "Зупинив {episode}{release}. Ідея знову перша в черзі."
@@ -147,6 +148,10 @@ class Production:
             log.error("build %s: %s", slot.episode, detail)
             self._fail("build", slot, detail)
             return False
+        fallback = reel.parent / FALLBACK_FILE
+        if fallback.is_file():
+            problem = "; ".join(fallback.read_text(encoding="utf-8").split("\n")).strip("; ")
+            self.alert(FALLBACK.format(episode=slot.episode, problem=problem[:300]))
         number, title = self._title(slot)
         caption = REEL.format(number=number, title=title, day=when(slot.release))
         message = self.send_video(reel, caption)

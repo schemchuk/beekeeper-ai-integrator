@@ -162,8 +162,8 @@ def test_short_with_no_numbers_anywhere_is_skipped(root):
 
 def test_drawn_reel_carries_its_plan_id(root):
     out = root / "out" / "005-kobyli-lehshe"
-    (out / "plan-de.json").write_text(
-        json.dumps({"contract": "shotplan/v1.3", "id": PLAN, "style": "hivewood"}),
+    (out / "reel_de.mp4.render.json").write_text(
+        json.dumps({"contract": "render/v1.2", "plan": {"id": PLAN, "hash": "0" * 64}}),
         encoding="utf-8",
     )
     export(_api(root, Recorded()), root, now=NOW)
@@ -171,8 +171,19 @@ def test_drawn_reel_carries_its_plan_id(root):
     assert _read(root, "AAAAAAAAAA3")["plan_id"] is None
 
 
-def test_broken_plan_file_is_no_plan(root):
-    (root / "out" / "005-kobyli-lehshe" / "plan-de.json").write_text("{", encoding="utf-8")
+def test_broken_render_record_is_no_plan(root):
+    (root / "out" / "005-kobyli-lehshe" / "reel_de.mp4.render.json").write_text(
+        "{", encoding="utf-8"
+    )
+    export(_api(root, Recorded()), root, now=NOW)
+    assert _read(root, "AAAAAAAAAA5")["plan_id"] is None
+
+
+def test_trial_plan_without_record_is_no_plan(root):
+    # a director's trial plan in a classic reel's folder does not make the reel drawn
+    (root / "out" / "005-kobyli-lehshe" / "plan-de.json").write_text(
+        json.dumps({"contract": "shotplan/v1.3", "id": PLAN}), encoding="utf-8"
+    )
     export(_api(root, Recorded()), root, now=NOW)
     assert _read(root, "AAAAAAAAAA5")["plan_id"] is None
 

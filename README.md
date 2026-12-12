@@ -130,6 +130,12 @@ them, `places-<lang>.yaml`, for `--places`. Needs `cairosvg` for the stills
 screens, every spoken line's voice by id, the sounds, and the plan's moves as acts; a movement
 assembly cannot play yet is left out and named (`--assembly` names its clone, default
 `~/.local/share/assembly`). `assembly check <plan> <assets>` then passes.
+`beekeeper build --style drawn` (or `style: drawn` in `characters/style.yaml`) runs all of it
+per language after voices and timing: beats, screens, `director direct` (told only the
+movements assembly plays and our sound ids), assets, `assembly check` and `assembly render`
+-> `reel_<lang>.mp4` with its render record, the cover from the reel's frame 0. The plan and
+the reel are skipped when nothing they read changed. A language that fails is built classic
+instead, and `fallback.txt` says why; the factory sends that to his chat.
 
 `check` holds the reels to the output contract: MP4, H.264 yuv420p, 1080x1920, 30 fps,
 AAC 48 kHz, 3-90 s, under 20 MB. Needs `ffmpeg`/`ffprobe` on the PATH.

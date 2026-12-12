@@ -15,8 +15,9 @@ Every Analytics query names the channel by id (T56): the token's Google account 
 channels, and `channel==MINE` answers for whichever channel the account calls its own. YouTube
 refuses a query for a channel the token cannot read, and a refusal stops the export. With no
 Analytics row for a Short yet, the file carries the public counters (`totals.source: public`).
-A drawn reel's file names the director's plan it was built from (`plan_id`), so the producer
-compares the classic and the drawn look.
+A drawn reel's file names the director's plan it was built from (`plan_id`), read from the
+German reel's render record (assembly's `reel_de.mp4.render.json`, T53), so the producer
+compares the classic and the drawn look; a classic render removes that record.
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ PACIFIC = ZoneInfo("America/Los_Angeles")
 CONTRACT = "stats/v1.2"
 PROJECT = "beekeeper"
 STATS_DIR = Path("stats")
-PLAN_FILE = "plan-de.json"  # the director's shotplan/v1 of a drawn German reel (ADR 013, T53)
+RECORD_FILE = "reel_de.mp4.render.json"  # assembly's record of a drawn German reel (T53)
 _PLAN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 PAGES = 4  # uploads read per run: 4 x 50 newest, 1 unit each
 MIN_TITLE = 12  # a shorter title is too weak to call a video the factory's
@@ -249,12 +250,12 @@ def timeline(out: Path) -> tuple[list[dict[str, Any]], float | None]:
 
 def plan_id(out: Path) -> str | None:
     """The id of the director's plan a drawn reel was built from; None for a classic reel."""
-    path = out / PLAN_FILE
+    path = out / RECORD_FILE
     if not path.is_file():
         return None
     try:
-        value = json.loads(path.read_text(encoding="utf-8")).get("id")
-    except (OSError, ValueError, AttributeError):
+        value = json.loads(path.read_text(encoding="utf-8"))["plan"]["id"]
+    except (OSError, ValueError, KeyError, TypeError):
         return None
     return value if isinstance(value, str) and _PLAN_ID.match(value) else None
 

@@ -73,7 +73,9 @@ def build_parser() -> argparse.ArgumentParser:
     )
     _episode_args(drawn_assets)
     drawn_assets.add_argument("--assembly", type=Path, help="assembly's clone (its movements)")
-    build = sub.add_parser("build", help="voices -> timing -> render -> post -> check")
+    build = sub.add_parser(
+        "build", help="voices -> timing -> render (classic or drawn) -> post -> check"
+    )
     _episode_args(build)
     build.add_argument("--force", action="store_true", help="render even if nothing changed")
     build.add_argument(
@@ -144,6 +146,7 @@ def cmd_render(
     ep_dir = _episode_dir(episode, cast, out)
     if ep_dir is None:
         return 1
+    _fallback_path(ep_dir).unlink(missing_ok=True)  # a classic reel is not a fallback
     for lang in langs or ["de", "ua"]:
         for step in (render, render_cover):
             try:
@@ -243,7 +246,7 @@ def cmd_build(
         print(str(e), file=sys.stderr)
         return 1
     if look.name == "drawn":
-        return cmd_build_drawn(episode, cast, look)
+        return cmd_build_drawn(episode, cast, langs, out, force, look)
     steps = (
         lambda: cmd_voices(episode, cast, langs, out),
         lambda: cmd_timing(episode, cast, langs, out),
@@ -258,7 +261,24 @@ def cmd_build(
     return 0
 
 
-def cmd_build_drawn(episode: Path, cast: Path, look: style.Style) -> int:
+def _fallback_path(ep_dir: Path) -> Path:
+    from beekeeper.render import FALLBACK_FILE
+
+    return ep_dir / FALLBACK_FILE
+
+
+def cmd_build_drawn(
+    episode: Path,
+    cast: Path,
+    langs: list[str] | None,
+    out: Path,
+    force: bool,
+    look: style.Style,
+) -> int:
+    """voices -> timing -> per language drawn (classic on failure) -> post -> check (T53)."""
+    from beekeeper import drawn
+    from beekeeper.render import RenderError, render, render_cover
+
     try:
         ep = load_episode(episode, load_cast(cast))
     except EpisodeError as e:
@@ -273,11 +293,33 @@ def cmd_build_drawn(episode: Path, cast: Path, look: style.Style) -> int:
         )
         print("\n".join(f"  {m}" for m in missing), file=sys.stderr)
         return 1
-    print(
-        "beekeeper build: the drawn build (director and assembly) comes with T51-T53",
-        file=sys.stderr,
-    )
-    return 1
+    for step in (cmd_voices, cmd_timing):
+        if (status := step(episode, cast, langs, out)) != 0:
+            return status
+    ep_dir = out / f"{ep.id}-{ep.slug}"
+    _fallback_path(ep_dir).unlink(missing_ok=True)
+    fallbacks = []
+    for lang in langs or ["de", "ua"]:
+        try:
+            for done in drawn.build(ep, ep_dir, lang, force=force):
+                print(f"ok: {lang} drawn {done}")
+            continue
+        except drawn.DrawnError as e:
+            fallbacks.append(f"{lang}: {e}")
+            print(f"beekeeper build: {lang} drawn failed, building classic: {e}", file=sys.stderr)
+        try:
+            for step in (render, render_cover):
+                path, _ = step(ep_dir, lang, force=True)
+                print(f"ok: {lang} classic -> {path}")
+        except RenderError as e:
+            print(e, file=sys.stderr)
+            return 1
+    if fallbacks:
+        _fallback_path(ep_dir).write_text("\n".join(fallbacks) + "\n", encoding="utf-8")
+    for step in (cmd_post, cmd_check):
+        if (status := step(episode, cast, langs, out)) != 0:
+            return status
+    return 0
 
 
 def cmd_voices(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> int:

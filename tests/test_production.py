@@ -239,3 +239,21 @@ def test_too_late_to_stop(accepted):
 def test_run_build_reports_the_last_line(tmp_path):
     ok, detail = run_build(tmp_path / "missing", tmp_path)
     assert not ok and detail
+
+
+def test_a_classic_fallback_is_told_and_the_reel_still_goes(accepted):
+    def build(episode, root):
+        FakeBuild()(episode, root)
+        (root / "out" / episode.name / "fallback.txt").write_text(
+            "de: assembly render (de): engine died\n", encoding="utf-8"
+        )
+        return True, ""
+
+    p, videos, alerts, _ = production(accepted, build)
+    p.tick(LATER)
+    assert alerts == [
+        f"Ролик {EPISODE} намальований не вийшов, зібрав у старому вигляді: "
+        "de: assembly render (de): engine died"
+    ]
+    assert len(videos) == 1
+    assert slot_of(accepted).state == State.HANDED_OFF
