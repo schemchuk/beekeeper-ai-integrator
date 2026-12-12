@@ -185,3 +185,46 @@ def test_threads_text_only_when_the_post_is_long(tmp_path):
     assert len(text) <= 457
     assert text.startswith("Wie viele Mails") and "#Automatisierung" in text
     assert write_threads(long, tmp_path / "out").read_text(encoding="utf-8") == text
+
+
+def add_ua(ep_dir, post="Короткий допис.\n", video=True, cover=True):
+    if video:
+        (ep_dir / "reel_ua.mp4").write_bytes(b"mp4")
+    if post is not None:
+        (ep_dir / "post_ua.txt").write_text(post, encoding="utf-8")
+    if cover:
+        (ep_dir / "cover_ua.png").write_bytes(PNG)
+    return ep_dir
+
+
+def test_the_ukrainian_reel_rides_along(tmp_path):
+    fake = FakeGh()
+    assert run(add_ua(make_ep(tmp_path)), tmp_path, fake) == "created"
+    args, _ = fake.calls[-1]
+    names = sorted(a.rsplit("/", 1)[-1] for a in args if "/" in a and a.startswith("/"))
+    assert names == [
+        "cover.png", "cover_ua.png", "manifest.json", "post_de.txt", "post_ua.txt",
+        "video.mp4", "video_ua.mp4",
+    ]  # fmt: skip
+
+
+@pytest.mark.parametrize(
+    ("post", "video", "seconds", "want"),
+    [
+        ("x" * 2148, True, 45.0, "post_ua.txt: 2148 characters, at most 2147"),
+        (None, True, 45.0, "post_ua.txt: missing, video_ua.mp4 needs it"),
+        ("ok", False, 45.0, "video_ua.mp4: missing, post_ua.txt needs it"),
+        ("ok", True, 95.0, "video_ua.mp4: 95.0 s"),
+    ],
+)
+def test_ukrainian_limits_are_checked_too(tmp_path, post, video, seconds, want):
+    ep_dir = add_ua(make_ep(tmp_path), post, video)
+    files = stage(ep_dir, SLOT, tmp_path / "stage")
+    found = problems(EPISODE, files, SLOT, NOW, lambda p: seconds)
+    assert any(want in f for f in found), found
+
+
+def test_a_bad_ukrainian_cover_is_refused(tmp_path):
+    files = stage(add_ua(make_ep(tmp_path)), SLOT, tmp_path / "stage")
+    files["cover_ua.png"].write_bytes(b"GIF89a")
+    assert "cover_ua.png: not a PNG" in problems(EPISODE, files, SLOT, NOW, lambda p: 45.0)

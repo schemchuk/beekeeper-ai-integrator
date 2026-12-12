@@ -2,8 +2,10 @@
 
 The factory gives postpilot a public release `reel/<episode>` on this repo with
 `manifest.json`, `video.mp4`, `cover.png`, `post_de.txt` and, when needed,
-`post_threads.txt`. postpilot polls the release; an optional `project-intake` dispatch asks
-for an earlier scan. `factory-intake` (v1) is never dispatched.
+`post_threads.txt`; the Ukrainian reel rides along as `video_ua.mp4`, `post_ua.txt` and
+`cover_ua.png` (T57), for the channels postpilot gives the Ukrainian files (Instagram,
+Facebook and the «Плітківці» YouTube and TikTok). postpilot polls the release; an optional
+`project-intake` dispatch asks for an earlier scan. `factory-intake` (v1) is never dispatched.
 
 Every limit postpilot checks at intake is checked here first, so a reel never fails there.
 A second handoff of the same episode replaces the assets on the same release (a fix);
@@ -35,6 +37,7 @@ STAGING = Path("work/handoff")
 
 ID_RE = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 AI_LABEL = "\n\nKI-generiertes Video / AI-generated video"  # added by postpilot, 43 chars
+AI_LABEL_UA = "\n\nВідео створено за допомогою ШІ / AI-generated video"  # under post_ua, 53
 CAPTION_CHARS = 2200
 THREADS_CHARS = 500  # the label counts here too
 LIMITS = {  # asset -> max bytes (contract, inclusive)
@@ -43,6 +46,9 @@ LIMITS = {  # asset -> max bytes (contract, inclusive)
     "post_threads.txt": 2_000,
     "video.mp4": 100_000_000,
     "cover.png": 10_000_000,
+    "post_ua.txt": 8_800,
+    "video_ua.mp4": 100_000_000,
+    "cover_ua.png": 10_000_000,
 }
 MIN_SECONDS, MAX_SECONDS = 3.0, 90.0
 PAST, AHEAD = timedelta(hours=1), timedelta(days=60)
@@ -54,8 +60,12 @@ SOURCES = {
     "cover_de.png": "cover.png",
     "post_de.txt": "post_de.txt",
     "post_threads.txt": "post_threads.txt",
+    "reel_ua.mp4": "video_ua.mp4",
+    "post_ua.txt": "post_ua.txt",
+    "cover_ua.png": "cover_ua.png",
 }
 REQUIRED = ("video.mp4", "cover.png", "post_de.txt")
+UA_PAIR = ("video_ua.mp4", "post_ua.txt")  # both or neither, postpilot's intake rule
 
 
 class HandoffError(Exception):
@@ -128,18 +138,27 @@ def problems(
     if "post_threads.txt" in files:
         data = files["post_threads.txt"].read_bytes()
         found += _text_problems("post_threads.txt", data, THREADS_CHARS - len(AI_LABEL))
-    if "cover.png" in files:
-        with files["cover.png"].open("rb") as f:
-            if f.read(len(PNG_SIGNATURE)) != PNG_SIGNATURE:
-                found.append("cover.png: not a PNG")
-    if "video.mp4" in files:
+    if "post_ua.txt" in files:
+        budget = CAPTION_CHARS - len(AI_LABEL_UA)
+        found += _text_problems("post_ua.txt", files["post_ua.txt"].read_bytes(), budget)
+    if sum(name in files for name in UA_PAIR) == 1:
+        have, lack = sorted(UA_PAIR, key=lambda n: n not in files)
+        found.append(f"{lack}: missing, {have} needs it (both or neither)")
+    for name in ("cover.png", "cover_ua.png"):
+        if name in files:
+            with files[name].open("rb") as f:
+                if f.read(len(PNG_SIGNATURE)) != PNG_SIGNATURE:
+                    found.append(f"{name}: not a PNG")
+    for name in ("video.mp4", "video_ua.mp4"):
+        if name not in files:
+            continue
         try:
-            seconds = duration(files["video.mp4"])
+            seconds = duration(files[name])
         except (ValueError, OSError) as e:
-            found.append(f"video.mp4: {e}")
+            found.append(f"{name}: {e}")
         else:
             if not MIN_SECONDS <= seconds <= MAX_SECONDS:
-                found.append(f"video.mp4: {seconds:.1f} s, want {MIN_SECONDS:g}-{MAX_SECONDS:g} s")
+                found.append(f"{name}: {seconds:.1f} s, want {MIN_SECONDS:g}-{MAX_SECONDS:g} s")
     return found
 
 

@@ -69,3 +69,11 @@ everything it needs from the release itself. This project is registered in postp
   A clean withdraw is a request to postpilot, if he wants one.
 - The release must stay available until every channel has published (postpilot checks the
   hashes again when it downloads).
+
+## Amendment 2026-12-12 (T57)
+
+The release also carries the Ukrainian reel: `video_ua.mp4`, `post_ua.txt` and `cover_ua.png`.
+postpilot publishes them on Instagram, Facebook and the «Плітківці» YouTube and TikTok
+(`youtube-plitkivtsi`, `tiktok-plitkivtsi`, postpilot ADR 028 amendment); every other channel
+keeps the German files. Until then no beekeeper release had the Ukrainian files, so Instagram
+and Facebook were skipped for every reel.
