@@ -9,7 +9,10 @@
 3. `beekeeper assets` -> `assets-<lang>.yaml`, then `assembly check`;
 4. `assembly render` -> `reel_<lang>.mp4` and its render record `reel_<lang>.mp4.render.json`
    (the plan id the stats read, T56);
-5. the cover `cover_<lang>.png`: the reel's frame 0.
+5. a reel over the output contract's size (assembly encodes at a fixed CRF 18, and the drawn
+   look weighs more than the classic) is encoded again at `SHRINK_CRF`, its sound copied;
+   the render record keeps the plan id and the hash of assembly's own file;
+6. the cover `cover_<lang>.png`: the reel's frame 0.
 
 The director's answer takes minutes and the render is slow, so each is skipped when nothing
 it reads changed: a fingerprint sits beside the plan and the reel (`.hash`), as in the classic
@@ -31,11 +34,13 @@ from typing import Any
 import yaml
 
 from beekeeper import assets, beats, drawn_rig, screens, sfx
+from beekeeper.check import MAX_BYTES
 from beekeeper.episode import Episode
 from beekeeper.render import cover_path, reel_path
 
 DIRECTOR = Path(os.environ.get("DIRECTOR_ROOT", Path.home() / ".local/share/director"))
 RECORD_SUFFIX = ".render.json"
+SHRINK_CRF = "23"  # about half the bytes of CRF 18, no change one sees on a phone
 DRAWN_MARK = "drawn:"  # a drawn reel's fingerprint, never equal to a classic one
 
 Run = Callable[[list[str]], subprocess.CompletedProcess]
@@ -190,6 +195,7 @@ def render_fingerprint(ep_dir: Path, lang: str, assembly: Path) -> str:
     for name in sorted(_files(data, ep_dir)):
         parts.append((f"file:{name}", (ep_dir / name).read_bytes()))
     parts.append(("assembly", _head(assembly).encode()))
+    parts.append(("shrink", f"{SHRINK_CRF}:{MAX_BYTES}".encode()))  # our steps after assembly
     return DRAWN_MARK + _digest(parts)
 
 
@@ -215,8 +221,24 @@ def render(
     )
     if done.returncode != 0 or not reel.is_file():
         raise DrawnError(f"assembly render ({lang}): {_tail(done)}")
+    shrink(reel, run)
     _stamp(reel, digest)
     return reel, True
+
+
+def shrink(reel: Path, run: Run = _run) -> bool:
+    """Encode the video again when the reel is over the output contract's size."""
+    if reel.stat().st_size < MAX_BYTES:
+        return False
+    smaller = reel.with_name(reel.stem + ".shrink.mp4")
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(reel), "-c:v", "libx264", "-crf", SHRINK_CRF]
+    cmd += ["-pix_fmt", "yuv420p", "-c:a", "copy", "-movflags", "+faststart", str(smaller)]
+    done = run(cmd)
+    if done.returncode != 0 or not smaller.is_file():
+        smaller.unlink(missing_ok=True)
+        raise DrawnError(f"shrink {reel.name}: {_tail(done)}")
+    smaller.replace(reel)
+    return True
 
 
 def cover(ep_dir: Path, lang: str, run: Run = _run) -> Path:

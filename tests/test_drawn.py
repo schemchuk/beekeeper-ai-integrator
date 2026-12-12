@@ -39,7 +39,7 @@ class FakeRun:
             record = {"plan": {"id": "plan-007-de", "hash": "0" * 64}}
             drawn.record_path(reel).write_text(json.dumps(record), encoding="utf-8")
         elif what == "ffmpeg":
-            Path(cmd[-1]).write_bytes(b"png")
+            Path(cmd[-1]).write_bytes(b"small" if "-crf" in cmd else b"png")
         return subprocess.CompletedProcess(cmd, 0, "", "")
 
     def names(self):
@@ -222,3 +222,16 @@ def test_direct_passes_avoid_and_a_new_avoid_directs_again(ep_dir, tmp_path):
     assert cmd[cmd.index("--avoid") + 1] == "angle:overhead"
     assert drawn.direct(ep_dir, "de", [], tmp_path / "d", run, ["angle:overhead"])[1] is False
     assert drawn.direct(ep_dir, "de", [], tmp_path / "d", run, ["angle:pov"])[1] is True
+
+
+def test_a_reel_over_the_size_limit_is_encoded_again(tmp_path, monkeypatch):
+    reel = tmp_path / "reel_de.mp4"
+    reel.write_bytes(b"x" * 10)
+    run = FakeRun()
+    monkeypatch.setattr(drawn, "MAX_BYTES", 100)
+    assert drawn.shrink(reel, run) is False and run.calls == []
+    reel.write_bytes(b"x" * 100)
+    assert drawn.shrink(reel, run) is True
+    assert reel.read_bytes() == b"small"
+    assert run.calls[0][run.calls[0].index("-c:a") + 1] == "copy"
+    assert not (tmp_path / "reel_de.shrink.mp4").exists()
