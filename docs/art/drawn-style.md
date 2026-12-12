@@ -71,7 +71,8 @@ reads it before T45 starts.
 - **Picture** 9:16, 1080 x 1920 when flattened; the action sits in the middle two thirds.
 - **Layers** `art/drawn/scenes/<id>/layer-<n>-<name>.svg`, far to near, each on the same
   1080 x 1920 canvas so assembly can move them for parallax; a flattened `still.png` next to
-  them. Line and palette as the heroes, so a hero stands in a scene without a seam.
+  them. Drawn in code by `tools/drawn_scenes.py` (flat vector shapes, a fixed seed, the still
+  through cairosvg); a test fails when a layer differs from what the tool draws. Line and palette as the heroes, so a hero stands in a scene without a seam.
 - **Catalogue** `art/drawn/places.yaml` (T51): `id` and a one-line `about` per location; the
   director picks each shot's place from it (D-place), assembly draws that scene (A-scene).
 
