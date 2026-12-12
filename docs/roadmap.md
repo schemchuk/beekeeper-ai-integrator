@@ -132,6 +132,7 @@ a flying hero: hover, wings as own animation, no walk).
 | T53 | Build through director and assembly per language; cover as frame 0; classic render as fallback with a message to him; render hashes so a rerun skips | the pilot builds both languages and passes `beekeeper check`; a failing assembly gives the classic reel and a message |
 | T54 | Pilot reel: Pylyp and Бзинька on the apiary (an existing episode or a short pilot script), DE and UA | **his look**: does the new style suit the factory |
 | T55 | Switch the release to `drawn` after his "так": the script job stops naming scenes (prompts say what happens, the director picks the place), `style.yaml` `drawn`, rollback tried once | one release in the new style without a fallback; rollback gives the classic reel |
+| T56 | Views of every reel, old look and new (his word 2026-12-12 "не забувай про моніторинг переглядів"; the producer's rule for his two channels): `beekeeper stats` writes `stats/v1.2` and names the channel by id (`UCBitajaLEkWktRwP3-_3UfA`, never `channel==MINE`); a refused query stops the export; with no Analytics row the public counters with `totals.source: public`, `engaged_views` null, never a 0; a drawn reel's file carries its plan id, so the producer compares the two looks | recorded answers give valid v1.2 files for a classic and a drawn reel; a live run rewrites 003-008; `producer numbers --project beekeeper` reads them. Before T55 |
 
 Order: T44; then T45, T48 and T51 in parallel; T46-T47 and T49-T50 next; T52-T53 after D-place
-and A-scene; T54 needs T45, T46, T48, T52, T53; T55 last.
+and A-scene; T54 needs T45, T46, T48, T52, T53; T56 any time before T55; T55 last.
