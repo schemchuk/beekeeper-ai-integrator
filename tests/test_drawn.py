@@ -192,3 +192,33 @@ def test_a_failing_drawn_language_is_built_classic_and_told(drawn_build, tmp_pat
     ]
     told = (tmp_path / "007-chuzhyi-medok" / render.FALLBACK_FILE).read_text()
     assert told == "de: assembly render (de): engine died\n"
+
+
+def test_director_is_kept_off_what_assembly_cannot_render(tmp_path):
+    director = tmp_path / "director"
+    (director / "schema").mkdir(parents=True)
+    shot = {
+        "size": {"enum": ["wide", "close"]},
+        "angle": {"enum": ["eye", "overhead", "pov"]},
+        "move": {"enum": ["static", "crane", "orbit"]},
+        "transition": {"enum": ["cut"]},
+    }
+    schema = {"$defs": {"shot": {"properties": shot}}}
+    (director / "schema/shotplan.v1.json").write_text(json.dumps(schema), encoding="utf-8")
+    caps = {
+        "sizes": ["wide", "close"],
+        "angles": ["eye"],
+        "moves": ["static"],
+        "transitions": ["cut"],
+    }
+    avoid = drawn.director_avoid(caps, director)
+    assert avoid == ["angle:overhead,pov", "move:crane,orbit"]
+
+
+def test_direct_passes_avoid_and_a_new_avoid_directs_again(ep_dir, tmp_path):
+    run = FakeRun()
+    drawn.direct(ep_dir, "de", [], tmp_path / "d", run, ["angle:overhead"])
+    cmd = run.calls[0]
+    assert cmd[cmd.index("--avoid") + 1] == "angle:overhead"
+    assert drawn.direct(ep_dir, "de", [], tmp_path / "d", run, ["angle:overhead"])[1] is False
+    assert drawn.direct(ep_dir, "de", [], tmp_path / "d", run, ["angle:pov"])[1] is True

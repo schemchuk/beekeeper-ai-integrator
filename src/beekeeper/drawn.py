@@ -3,8 +3,9 @@
 `beekeeper build` in the `drawn` style runs, after the shared voices and timing:
 
 1. `beekeeper beats` and `beekeeper screens`: `script-<lang>.json`, `places-<lang>.yaml`;
-2. `director direct --places --moves --sounds` -> `plan-<lang>.json`. The director hears only
-   the movements assembly plays and the heroes have, and only our sound ids;
+2. `director direct --places --moves --sounds --avoid` -> `plan-<lang>.json`. The director
+   hears only the movements assembly plays and the heroes have, only our sound ids, and is
+   kept off every size, angle, camera move and transition assembly does not render;
 3. `beekeeper assets` -> `assets-<lang>.yaml`, then `assembly check`;
 4. `assembly render` -> `reel_<lang>.mp4` and its render record `reel_<lang>.mp4.render.json`
    (the plan id the stats read, T56);
@@ -90,6 +91,32 @@ def _stamp(out: Path, digest: str | None) -> None:
         stamp.write_text(digest + "\n")
 
 
+# assembly's capability list -> the director's shot field (`--avoid field:values`)
+AVOID_FIELDS = {"sizes": "size", "angles": "angle", "moves": "move", "transitions": "transition"}
+
+
+def capabilities(assembly: Path = assets.ASSEMBLY, run: Run = _run) -> dict[str, list[str]]:
+    """What assembly's adapter renders (`assembly capabilities --json`)."""
+    done = run(
+        ["uv", "run", "-q", "--project", str(assembly), "assembly", "capabilities", "--json"]
+    )
+    if done.returncode != 0:
+        raise DrawnError(f"assembly capabilities: {_tail(done)}")
+    return json.loads(done.stdout)
+
+
+def director_avoid(caps: dict[str, list[str]], director: Path = DIRECTOR) -> list[str]:
+    """`field:values` for each value of the director's shot plan assembly cannot render."""
+    schema = json.loads((director / "schema/shotplan.v1.json").read_text(encoding="utf-8"))
+    shot = schema["$defs"]["shot"]["properties"]
+    avoid = []
+    for key, field in AVOID_FIELDS.items():
+        left = [v for v in shot[field]["enum"] if v not in set(caps.get(key, []))]
+        if left:
+            avoid.append(f"{field}:{','.join(left)}")
+    return avoid
+
+
 def director_moves(plays: set[str], root: Path = assets.ROOT) -> list[str]:
     """The movements a drawn hero has and assembly plays: all the director may ask for."""
     rig = drawn_rig.load(root)
@@ -102,7 +129,12 @@ def director_moves(plays: set[str], root: Path = assets.ROOT) -> list[str]:
 
 
 def direct(
-    ep_dir: Path, lang: str, moves: list[str], director: Path = DIRECTOR, run: Run = _run
+    ep_dir: Path,
+    lang: str,
+    moves: list[str],
+    director: Path = DIRECTOR,
+    run: Run = _run,
+    avoid: list[str] = (),
 ) -> tuple[Path, bool]:
     """`plan-<lang>.json` from the script; returns the path and whether the director ran."""
     script = ep_dir / f"script-{lang}.json"
@@ -115,6 +147,7 @@ def direct(
             ("places", _bytes(places)),
             ("moves", ",".join(moves).encode()),
             ("sounds", ",".join(sounds).encode()),
+            ("avoid", " ".join(avoid).encode()),
             ("director", _head(director).encode()),
         ]
     )
@@ -125,6 +158,8 @@ def direct(
     cmd = ["uv", "run", "--project", str(director), "--quiet", "director", "direct"]
     cmd += [str(script.resolve()), "--places", str(places.resolve())]
     cmd += ["--moves", ",".join(moves), "--sounds", ",".join(sounds)]
+    for item in avoid:
+        cmd += ["--avoid", item]
     cmd += ["--out", str(plan.resolve())]
     done = run(cmd)
     if done.returncode != 0 or not plan.is_file():
@@ -207,8 +242,10 @@ def build(
     try:
         done = [f"script {beats.write(ep, ep_dir, lang).name}"]
         screens.write(ep, ep_dir, lang)
-        plays = assets.played(assembly)
-        plan, directed = direct(ep_dir, lang, director_moves(plays), director, run)
+        caps = capabilities(assembly, run)
+        plays = set(caps["movements"])
+        avoid = director_avoid(caps, director)
+        plan, directed = direct(ep_dir, lang, director_moves(plays), director, run, avoid)
         done.append(f"plan {'directed' if directed else 'unchanged'} -> {plan.name}")
         built = assets.write(ep_dir, lang, plays)
         done += [f"note: {note}" for note in built.notes]
