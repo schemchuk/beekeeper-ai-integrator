@@ -102,7 +102,11 @@ reads it before T45 starts.
 
 House rules hold in every picture: herbal tea, never coffee; nothing that mocks faith.
 
-The phone and laptop close-ups are per-episode places drawn with that episode's text (T50).
+The phone and laptop close-ups are per-episode places drawn with that episode's text (T50):
+`beekeeper screens` draws `phone` (the messages as chat bubbles; a phone shot with no screen
+text shows the quotation in its line) and `monitor` (the monitor shots' screen text typed,
+line numbers, the cursor after the last), in a monospace font, emoji as small flat icons,
+and adds both to the episode's copy of the catalogue, `out/<episode>/places-<lang>.yaml`.
 
 ## The switch
 
