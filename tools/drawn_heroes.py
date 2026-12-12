@@ -742,8 +742,233 @@ def medunko(view: str) -> str:
     )
 
 
-DRAWN = {"pylyp": pylyp, "bzynka": bzynka, "medunko": medunko}
-JOINTS = {"pylyp": joints, "bzynka": bee_joints, "medunko": bear_joints}
+# ---- Сірий ------------------------------------------------------------------------------------
+
+# His own colours, from characters/siryi.svg.
+WOLF, WOLF_SHADE = "#7d8397", "#6c7186"
+WOLF_LIGHT = "#b9bfcc"
+EAR_INNER = "#c3a0a8"
+WOLF_PAW = "#43475a"
+WOLF_EYE = "#ffd56e"
+WOLF_NOSE = "#1e1e2a"
+WOLF_BROW = "#d9dde6"
+POSTCAP, POSTCAP_SHADE = "#2e2558", "#1f1a40"
+BADGE = "#ffc44d"
+BAG, BAG_SHADE = "#6e4a2c", "#5a3a24"
+LETTER = "#f2f0f7"
+STAMP = "#ff4fa3"
+WOLF_COLOURS = {"fur": WOLF, "light": WOLF_LIGHT, "eyes": WOLF_EYE, "cap": POSTCAP, "badge": BADGE, "bag": BAG, "letter": LETTER}
+
+# His skeleton (canvas units): about 322 tall from the feet to the tips of his ears, lean; the
+# side view stoops, the head forward.
+WOLF_TOP = 74  # the tips of his ears
+WOLF_SY, WOLF_SW = 196, 34  # shoulder height, half distance of the shoulders
+WOLF_HY, WOLF_HX = 296, 16  # hip height, half distance of the hips
+WOLF_KNEE = 344
+WOLF_ARM = 78
+WOLF_SIDE_X = (156, 142)  # hip x of the front and the back leg in the side view
+WOLF_TAIL = {"front": (132, 284), "side": (108, 282), "back": (150, 292)}  # the tail's root
+
+
+def wolf_joints(view: str) -> dict:
+    """His rig points: `neck`, the shoulders, each leg's hip and knee, the tail's root (it swishes
+    on its own) and the bag, which follows the back arm."""
+    side = view == "side"
+    fx, bx = (164, 160) if side else (150 + WOLF_SW, 150 - WOLF_SW)
+    lf, lb = WOLF_SIDE_X if side else (150 + WOLF_HX, 150 - WOLF_HX)
+    return {
+        "neck": [164, 170] if side else [150, 170],
+        "front": [fx, WOLF_SY],
+        "back": [bx, WOLF_SY],
+        "legs": {
+            "leg-front": {"hip": [lf, WOLF_HY], "knee": [lf, WOLF_KNEE]},
+            "leg-back": {"hip": [lb, WOLF_HY], "knee": [lb, WOLF_KNEE]},
+        },
+        "points": {"tail": {"pivot": list(WOLF_TAIL[view]), "own": "swish"}, "bag": {"parent": "arm-back"}},
+    }
+
+
+def wolf_arm(sx: float, sy: float, o: int, fur: str) -> str:
+    """A lean furry arm hanging from the shoulder, a dark paw at its end; `o` +1 hangs it a little
+    out to the right, -1 to the left."""
+    ln = WOLF_ARM
+    path = (
+        f"M{f(sx - 9 * o)} {f(sy - 8)} Q{f(sx + 12 * o)} {f(sy - 12)} {f(sx + 13 * o)} {f(sy + 14)} "
+        f"L{f(sx + 12 * o)} {f(sy + ln)} L{f(sx - 4 * o)} {f(sy + ln)} L{f(sx - 7 * o)} {f(sy + 20)} Z"
+    )
+    hand = f"{f(sx + 4 * o)}", f"{f(sy + ln + 7)}"
+    return (
+        f'<path d="{path}" fill="{fur}"/>'
+        f'<path d="M{f(sx + 6 * o)} {f(sy + 30)} l{f(3 * o)} 6 M{f(sx + 4 * o)} {f(sy + 52)} l{f(3 * o)} 6" fill="none" stroke="{WOLF_SHADE}" stroke-width="1.5"/>'
+        f'<ellipse cx="{hand[0]}" cy="{hand[1]}" rx="10" ry="11" fill="{WOLF_PAW}"/>'
+    )
+
+
+def wolf_leg(x: float, toe: int, fur: str) -> str:
+    """A lean leg from the hip to a long dark paw; the toe +1 right, -1 left, 0 the heel."""
+    top = WOLF_HY - 6
+    leg = f'<path d="M{f(x - 12)} {f(top)} L{f(x + 12)} {f(top)} L{f(x + 8)} 386 L{f(x - 8)} 386 Z" fill="{fur}"/>'
+    paw = f'<ellipse cx="{f(x + 8 * toe)}" cy="390" rx="{18 if toe else 13}" ry="8" fill="{WOLF_PAW}"/>'
+    return leg + f'<path d="M{f(x + 3)} {f(top + 20)} L{f(x + 2)} 360" fill="none" stroke="{WOLF_SHADE}" stroke-width="1.5"/>' + paw
+
+
+def postcap(cx: float, visor: int, back: bool = False) -> str:
+    """The postman's cap with the envelope badge; the visor to the front (`visor` 0) or to one
+    side; from behind (`back`) only the crown and the band."""
+    crown = f'<path d="M{f(cx - 34)} 104 Q{f(cx - 32)} 80 {f(cx)} 79 Q{f(cx + 32)} 80 {f(cx + 34)} 104 Z" fill="{POSTCAP}"/>'
+    band = f'<rect x="{f(cx - 35)}" y="98" width="70" height="9" rx="2" fill="{POSTCAP_SHADE}"/>'
+    if visor:
+        peak = f'<path d="M{f(cx + 30 * visor)} 104 Q{f(cx + 52 * visor)} 102 {f(cx + 60 * visor)} 110 Q{f(cx + 44 * visor)} 113 {f(cx + 28 * visor)} 109 Z" fill="{POSTCAP_SHADE}"/>'
+    else:
+        peak = f'<path d="M{f(cx - 30)} 106 Q{f(cx)} 120 {f(cx + 30)} 106 Q{f(cx)} 112 {f(cx - 30)} 106 Z" fill="{POSTCAP_SHADE}"/>'
+    bx = cx + 6 * visor
+    badge = (
+        f'<rect x="{f(bx - 8)}" y="84" width="16" height="11" rx="2" fill="{BADGE}" stroke-width="1.5"/>'
+        f'<path d="M{f(bx - 8)} 85 L{f(bx)} 91 L{f(bx + 8)} 85" fill="none" stroke="{POSTCAP}" stroke-width="1.5"/>'
+    )
+    return crown + band + ("" if back else peak + badge)
+
+
+def wolf_ear(tip: tuple[float, float], left: float, right: float, notch: bool = False) -> str:
+    """A tall pointed ear from the skull to its tip; the notched one has a bite out of its edge."""
+    tx, ty = tip
+    edge = f"L{f(tx + 3)} {f(ty + 14)} L{f(tx - 3)} {f(ty + 18)} L{f(tx + 4)} {f(ty + 24)} " if notch else ""
+    return (
+        f'<path d="M{f(left)} 112 L{f(tx)} {f(ty)} {edge}L{f(right)} 108 Z" fill="{WOLF_SHADE}"/>'
+        f'<path d="M{f(left + 7)} 106 L{f(tx)} {f(ty + 14)} L{f(right - 6)} 104 Z" fill="{EAR_INNER}" stroke-width="1.5"/>'
+    )
+
+
+def wolf_eyes(xs: tuple[float, ...], y: float, sly: float | None) -> str:
+    """Yellow eyes; over the `sly` one a heavy lid half down and the bushy grey brow."""
+    open_ = "".join(
+        f'<ellipse cx="{f(x)}" cy="{f(y)}" rx="7" ry="5.5" fill="{WOLF_EYE}"/><circle cx="{f(x + 1.5)}" cy="{f(y + 0.5)}" r="2.8" fill="{WOLF_NOSE}" stroke="none"/>'
+        for x in xs
+    )
+    if sly is not None:
+        open_ += f'<path d="M{f(sly - 8)} {f(y - 1)} Q{f(sly)} {f(y - 7)} {f(sly + 8)} {f(y - 1)} Z" fill="{WOLF}" stroke-width="2"/>'
+    closed = "".join(f'<path d="M{f(x - 7)} {f(y + 1)} Q{f(x)} {f(y + 5)} {f(x + 7)} {f(y + 1)}"/>' for x in xs)
+    return f'<g id="eyes-open">{open_}</g>\n  <g id="eyes-closed" style="display:none" fill="none" stroke-width="2.5">{closed}</g>'
+
+
+def wolf_head(view: str) -> str:
+    if view == "side":
+        return (
+            wolf_ear((128, 74), 118, 150, notch=True)
+            + f'<path d="M124 132 Q120 94 158 92 Q192 94 198 116 L240 126 Q250 134 240 142 L198 152 Q182 172 154 170 Q128 166 124 132 Z" fill="{WOLF}"/>'
+            + f'<path d="M196 132 L240 127 Q250 134 240 142 L198 152 Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+            + f'<ellipse cx="242" cy="130" rx="7" ry="5.5" fill="{WOLF_NOSE}"/>'
+            + f'<path d="M128 146 L116 152 L130 156 L120 166 L138 162" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+            + wolf_eyes((180,), 118, 180)
+            + f'<path d="M168 106 Q180 98 194 104" fill="none" stroke="{WOLF_BROW}" stroke-width="5"/>'
+            + mouths(220, 148, w=8)
+            + postcap(156, 1)
+        )
+    if view == "back":
+        return (
+            wolf_ear((102, 74), 106, 136)
+            + wolf_ear((198, 74), 164, 198, notch=True)
+            + f'<ellipse cx="150" cy="130" rx="42" ry="40" fill="{WOLF}"/>'
+            + f'<path d="M126 158 l-3 8 M150 164 l0 8 M174 158 l3 8" fill="none" stroke="{WOLF_SHADE}" stroke-width="1.5"/>'
+            + postcap(150, 0, back=True)
+        )
+    return (
+        wolf_ear((102, 74), 106, 136)
+        + wolf_ear((198, 74), 164, 198, notch=True)
+        + f'<ellipse cx="150" cy="130" rx="42" ry="40" fill="{WOLF}"/>'
+        # the light cheek fur, tufted at the sides
+        + f'<path d="M110 138 L98 146 L112 150 L102 160 L120 158 Z M190 138 L202 146 L188 150 L198 160 L180 158 Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+        + f'<path d="M128 128 Q150 120 172 128 Q176 158 150 172 Q124 158 128 128 Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+        + f'<ellipse cx="150" cy="146" rx="9" ry="6" fill="{WOLF_NOSE}"/><ellipse cx="147" cy="144" rx="3" ry="1.5" fill="#fff" opacity=".5" stroke="none"/>'
+        + wolf_eyes((135, 165), 120, 165)
+        + f'<path d="M154 110 Q166 102 180 108" fill="none" stroke="{WOLF_BROW}" stroke-width="5"/>'
+        + mouths(150, 160, 8)
+        + postcap(150, 0)
+    )
+
+
+def wolf_body(view: str) -> str:
+    if view == "side":
+        return (
+            f'<path d="M146 150 L176 150 L180 200 L140 200 Z" fill="{WOLF_SHADE}"/>'
+            + f'<path d="M124 196 Q150 178 182 192 Q194 240 186 300 L120 300 Q112 250 124 196 Z" fill="{WOLF}"/>'
+            + f'<path d="M168 194 Q190 236 182 296 L170 296 Q176 240 158 196 Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+            + f'<path d="M134 226 q4 6 0 12 M140 266 q4 6 0 12" fill="none" stroke="{WOLF_SHADE}" stroke-width="1.5"/>'
+        )
+    chest = f'<path d="M136 194 Q150 240 142 298 L158 298 Q166 240 164 194 Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>' if view == "front" else ""
+    return (
+        f'<path d="M134 150 L166 150 L168 200 L132 200 Z" fill="{WOLF_SHADE}"/>'
+        + f'<path d="M116 194 Q150 180 184 194 L190 300 Q150 308 110 300 Z" fill="{WOLF}"/>'
+        + chest
+        + f'<path d="M122 230 q4 6 0 12 M178 230 q-4 6 0 12 M126 272 q4 6 0 12 M174 272 q-4 6 0 12" fill="none" stroke="{WOLF_SHADE}" stroke-width="1.5"/>'
+    )
+
+
+def wolf_tail(view: str) -> str:
+    """The bushy tail from its root, the tip light; it swishes on its own (`swish`)."""
+    x, y = WOLF_TAIL[view]
+    if view == "back":  # hangs down between his legs
+        return (
+            f'<path d="M{f(x - 10)} {f(y - 6)} Q{f(x - 18)} {f(y + 40)} {f(x - 4)} {f(y + 74)} Q{f(x + 14)} {f(y + 60)} {f(x + 10)} {f(y - 6)} Z" fill="{WOLF_SHADE}"/>'
+            f'<path d="M{f(x - 10)} {f(y + 56)} Q{f(x - 4)} {f(y + 76)} {f(x + 8)} {f(y + 58)} Q{f(x)} {f(y + 64)} {f(x - 10)} {f(y + 56)} Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+        )
+    return (
+        f'<path d="M{f(x + 6)} {f(y - 8)} Q{f(x - 40)} {f(y)} {f(x - 62)} {f(y + 48)} Q{f(x - 64)} {f(y + 66)} {f(x - 48)} {f(y + 64)} '
+        f'Q{f(x - 30)} {f(y + 30)} {f(x + 6)} {f(y + 12)} Z" fill="{WOLF_SHADE}"/>'
+        f'<path d="M{f(x - 60)} {f(y + 50)} Q{f(x - 64)} {f(y + 66)} {f(x - 48)} {f(y + 64)} Q{f(x - 46)} {f(y + 54)} {f(x - 60)} {f(y + 50)} Z" fill="{WOLF_LIGHT}" stroke-width="1.5"/>'
+    )
+
+
+def postbag(hx: float, hy: float) -> str:
+    """The leather postbag hanging from the back hand at (hx, hy), a letter sticking out of it."""
+    top = hy + 4
+    return (
+        f'<path d="M{f(hx - 6)} {f(hy)} L{f(hx - 14)} {f(top + 14)} M{f(hx + 6)} {f(hy)} L{f(hx + 14)} {f(top + 14)}" fill="none" stroke="{BAG_SHADE}" stroke-width="4"/>'
+        f'<rect x="{f(hx - 15)}" y="{f(top + 4)}" width="28" height="18" fill="{LETTER}" transform="rotate(-10 {f(hx)} {f(top + 12)})" stroke-width="1.5"/>'
+        f'<path d="M{f(hx - 13)} {f(top + 6)} L{f(hx - 1)} {f(top + 14)} L{f(hx + 11)} {f(top + 4)}" fill="none" stroke="{STAMP}" stroke-width="1.5" transform="rotate(-10 {f(hx)} {f(top + 12)})"/>'
+        f'<rect x="{f(hx - 26)}" y="{f(top + 14)}" width="52" height="40" rx="6" fill="{BAG}"/>'
+        f'<path d="M{f(hx - 26)} {f(top + 20)} Q{f(hx)} {f(top + 34)} {f(hx + 26)} {f(top + 20)} L{f(hx + 26)} {f(top + 18)} L{f(hx - 26)} {f(top + 18)} Z" fill="{BAG_SHADE}" stroke-width="2"/>'
+        f'<rect x="{f(hx - 4)}" y="{f(top + 26)}" width="8" height="7" rx="1" fill="{BADGE}" stroke-width="1.5"/>'
+    )
+
+
+WOLF_NOTES = {
+    "front": "Сірий from characters/siryi.svg: a lean old grey wolf (about 322), the postman's cap with the envelope badge, the notched ear, the grey bushy brow over his sly half-closed eye, the postbag in his back hand, a bushy tail swishing on its own.",
+    "side": "The side view of siryi.svg; looks right, mirrored to walk left. A little stooped, the long muzzle forward.",
+    "back": "The back view of siryi.svg: the ears and the cap, the grey back, the tail hanging between his legs, the bag in his hand.",
+}
+WOLF_TITLES = {"front": "Сірий", "side": "Сірий, збоку", "back": "Сірий, ззаду"}
+
+
+def siryi(view: str) -> str:
+    j = wolf_joints(view)
+    side = view == "side"
+    lf, lb = j["legs"]["leg-front"]["hip"][0], j["legs"]["leg-back"]["hip"][0]
+    toe = 1 if side else 0
+    bx, by = j["back"]
+    hand_out = 1 if side else (1 if view == "back" else -1)
+    body = (
+        group("tail", wolf_tail(view))
+        + group("leg-back", wolf_leg(lb, toe, WOLF_SHADE))
+        + group("arm-back", wolf_arm(bx, by, hand_out, WOLF_SHADE))
+        + group("bag", postbag(bx + 4 * hand_out, by + WOLF_ARM + 14))
+        + group("body", wolf_body(view))
+        + group("head", wolf_head(view))
+        + group("leg-front", wolf_leg(lf, toe, WOLF))
+        + group("arm-front", wolf_arm(*j["front"], -hand_out if not side else 1, WOLF))
+    )
+    sid = "siryi" if view == "front" else f"siryi-{view}"
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" id="{sid}">\n'
+        f"<title>{WOLF_TITLES[view]} (drawn)</title>\n<!-- {WOLF_NOTES[view]}\n     Parts as in docs/art/drawn-style.md; generated by tools/drawn_heroes.py. -->\n"
+        f'<ellipse cx="150" cy="397" rx="{70 if not side else 64}" ry="6" fill="{LINE}" opacity=".22"/>\n\n'
+        f"{body}</svg>\n"
+    )
+    return knees(svg, WOLF_KNEE)
+
+
+DRAWN = {"pylyp": pylyp, "bzynka": bzynka, "medunko": medunko, "siryi": siryi}
+JOINTS = {"pylyp": joints, "bzynka": bee_joints, "medunko": bear_joints, "siryi": wolf_joints}
 SUFFIX = {"front": "", "side": "-side", "back": "-back"}
 
 
@@ -765,8 +990,13 @@ def posed(svg: str, view: str, pose: dict, open_mouth: bool = False, key: str = 
         "arm-back": (pose.get("arm-back", 0), j["back"]),
         "head": (pose.get("head", 0), j["neck"]),
     }
-    for part, point in (j.get("points") or {}).items():
-        turn[part] = (pose.get(part, 0), point["pivot"])
+    points = j.get("points") or {}
+    for part, point in points.items():
+        if "pivot" in point:
+            turn[part] = (pose.get(part, 0), point["pivot"])
+    for part, point in points.items():
+        if "parent" in point:  # follows its parent's turn (the bag in the hand)
+            turn[part] = turn[point["parent"]]
     for side in ("front", "back") if "legs" in j else ():
         hip, knee = j["legs"][f"leg-{side}"]["hip"], j["legs"][f"leg-{side}"]["knee"]
         a, s = pose.get(f"leg-{side}", 0), pose.get(f"shin-{side}", 0)
@@ -806,14 +1036,15 @@ def laptop() -> str:
 
 def sheet(key: str, rig: dict) -> str:
     """One SVG: the three views, then the movements of the front view (their first phase; a
-    flyer's wing beat in both its phases), then a walker's two long strides from the side. A small hero is shown twice as big, so the sheet
+    part's own loop (a wing beat, a tail's swish) in both its phases), then a walker's two long strides from the side. A small hero is shown twice as big, so the sheet
     reads; the rig keeps her size."""
     hero = rig["heroes"][key]
     draw = DRAWN[key]
     cells = [(v, draw(v), v, {}, False) for v in SUFFIX]
     cells.append(("talking", draw("front"), "front", {}, True))
     for name, cycle in hero["cycles"].items():
-        phases = cycle["phases"] if name == "flap" else cycle["phases"][:1]
+        own = name in {p.get("own") for p in (hero.get("points") or {}).values()}
+        phases = cycle["phases"] if own else cycle["phases"][:1]
         for n, phase in enumerate(phases):
             label = name if len(phases) == 1 else f"{name} {n + 1}"
             cells.append((label, draw("front"), "front", phase, False))
