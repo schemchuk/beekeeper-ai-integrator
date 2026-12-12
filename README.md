@@ -125,6 +125,11 @@ close-ups with its messages and screen text word for word
 (`screens/<lang>/{phone,monitor}/`), and writes the episode's copy of the catalogue with
 them, `places-<lang>.yaml`, for `--places`. Needs `cairosvg` for the stills
 (`uv pip install -e ".[drawn]"`).
+`beekeeper assets <episode>` then writes, for the director's `plan-<lang>.json`, assembly's
+`assets-<lang>.yaml`: the drawn heroes and locations (copied into the episode's `drawn/`), the
+screens, every spoken line's voice by id, the sounds, and the plan's moves as acts; a movement
+assembly cannot play yet is left out and named (`--assembly` names its clone, default
+`~/.local/share/assembly`). `assembly check <plan> <assets>` then passes.
 
 `check` holds the reels to the output contract: MP4, H.264 yuv420p, 1080x1920, 30 fps,
 AAC 48 kHz, 3-90 s, under 20 MB. Needs `ffmpeg`/`ffprobe` on the PATH.

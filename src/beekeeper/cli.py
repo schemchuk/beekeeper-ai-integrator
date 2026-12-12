@@ -68,6 +68,11 @@ def build_parser() -> argparse.ArgumentParser:
         "screens", help="the drawn phone and monitor close-ups with the episode's text (T50)"
     )
     _episode_args(screens)
+    drawn_assets = sub.add_parser(
+        "assets", help="assembly's assets-<lang>.yaml for the director's plan-<lang>.json (T52)"
+    )
+    _episode_args(drawn_assets)
+    drawn_assets.add_argument("--assembly", type=Path, help="assembly's clone (its movements)")
     build = sub.add_parser("build", help="voices -> timing -> render -> post -> check")
     _episode_args(build)
     build.add_argument("--force", action="store_true", help="render even if nothing changed")
@@ -379,6 +384,33 @@ def cmd_screens(episode: Path, cast: Path, langs: list[str] | None, out: Path) -
     return 0
 
 
+def cmd_assets(
+    episode: Path, cast: Path, langs: list[str] | None, out: Path, assembly: Path | None
+) -> int:
+    from beekeeper import assets
+
+    ep_dir = _episode_dir(episode, cast, out)
+    if ep_dir is None:
+        return 1
+    try:
+        plays = assets.played(assembly or assets.ASSEMBLY)
+    except assets.AssetsError as e:
+        print("\n".join(e.problems), file=sys.stderr)
+        return 1
+    status = 0
+    for lang in langs or ["de", "ua"]:
+        try:
+            built = assets.write(ep_dir, lang, plays)
+        except assets.AssetsError as e:
+            print("\n".join(e.problems), file=sys.stderr)
+            status = 1
+            continue
+        for note in built.notes:
+            print(f"note: {lang} {note}")
+        print(f"ok: {lang} -> {built.path}")
+    return status
+
+
 def cmd_validate(episode: Path, cast: Path) -> int:
     try:
         ep = load_episode(episode, load_cast(cast))
@@ -516,6 +548,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_check(args.episode, args.cast, args.lang, args.out)
     if args.command == "post":
         return cmd_post(args.episode, args.cast, args.lang, args.out)
+    if args.command == "assets":
+        return cmd_assets(args.episode, args.cast, args.lang, args.out, args.assembly)
     if args.command == "screens":
         return cmd_screens(args.episode, args.cast, args.lang, args.out)
     if args.command == "beats":
