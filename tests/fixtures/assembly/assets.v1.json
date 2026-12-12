@@ -1,0 +1,390 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/schemchuk/assembly/schema/assets.v1.json",
+  "title": "assets/v1",
+  "description": "A project's assets for assembly (ADR 002), written as YAML in the project's own folder. Assembly reads the files in place and copies nothing. Paths are relative to the YAML and must stay inside the project folder. Every asset names its source, licence, commercial use and whether it is AI-generated; an asset without a licence or without commercial use is refused. A new optional field is a new minor (assets/v1.N) only when old readers can skip it; anything else is assets/v2.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract", "project", "profiles"],
+  "properties": {
+    "contract": {
+      "description": "Contract name and major (an optional minor after a dot). Readers pick the schema by the major and refuse an unknown one.",
+      "type": "string",
+      "pattern": "^assets/v1(\\.[0-9]+)?$"
+    },
+    "project": { "description": "The consumer project's id.", "$ref": "#/$defs/id" },
+    "profiles": {
+      "description": "Named output formats; a render takes its format from the plan or from one of these.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/id" },
+      "additionalProperties": { "$ref": "#/$defs/profile" }
+    },
+    "heroes": { "type": "array", "items": { "$ref": "#/$defs/hero" } },
+    "scenes": { "type": "array", "items": { "$ref": "#/$defs/scene" } },
+    "stills": { "type": "array", "items": { "$ref": "#/$defs/still" } },
+    "clips": { "type": "array", "items": { "$ref": "#/$defs/clip" } },
+    "voice": { "type": "array", "items": { "$ref": "#/$defs/voice_line" } },
+    "sounds": { "type": "array", "items": { "$ref": "#/$defs/sound" } },
+    "music": {
+      "description": "Music beds. Added in assets/v1.4.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/music" }
+    },
+    "acts": {
+      "description": "A hero plays one of its movements during a shot (assets/v1.5). The plan is unchanged: the entry names the plan's shot id.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/act" }
+    }
+  },
+  "$defs": {
+    "id": { "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$" },
+    "path": {
+      "description": "A file relative to the YAML, inside the project folder.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 1024
+    },
+    "point": {
+      "description": "x, y in the hero SVG's viewBox units.",
+      "type": "array",
+      "prefixItems": [{ "type": "number" }, { "type": "number" }],
+      "minItems": 2,
+      "maxItems": 2
+    },
+    "seconds": { "type": "number", "minimum": 0 },
+    "rights": {
+      "description": "Where an asset comes from and what it may be used for. Required on every asset.",
+      "type": "object",
+      "required": ["source", "licence", "commercial", "ai_generated"],
+      "properties": {
+        "source": {
+          "description": "Who made it or where it was taken from.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "licence": {
+          "description": "Licence name or SPDX id, e.g. own, CC0-1.0, CC-BY-4.0.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "commercial": {
+          "description": "Commercial use allowed. false is refused by the loader.",
+          "type": "boolean"
+        },
+        "ai_generated": {
+          "description": "Made by a generative model; carried into the render record and on to the publisher.",
+          "type": "boolean"
+        }
+      }
+    },
+    "profile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["aspect", "width", "height", "fps"],
+      "properties": {
+        "aspect": { "type": "string", "pattern": "^[1-9][0-9]*:[1-9][0-9]*$" },
+        "width": { "type": "integer", "minimum": 16, "maximum": 7680 },
+        "height": { "type": "integer", "minimum": 16, "maximum": 7680 },
+        "fps": { "type": "integer", "minimum": 1, "maximum": 120 },
+        "captions": {
+          "description": "How the lines' own text is shown: line (each line whole while it plays, the default), words (word by word where a line has word timings, else whole) or none. Added in assets/v1.2.",
+          "type": "string",
+          "enum": ["line", "words", "none"]
+        },
+        "captions_at": {
+          "description": "Where captions sit, inside the frame's safe area: top (the upper band, clear of faces and of a phone's controls, the default) or bottom (just above the controls). Added in assets/v1.3.",
+          "type": "string",
+          "enum": ["top", "bottom"]
+        },
+        "parallax": {
+          "description": "How far a layered scene's layers part under a camera move (truck, dolly, push_in, pull_out): the far layer (depth 1) moves this share less than the heroes, a near layer (depth 0) moves with them. 0 turns parallax off; default 0.5. A scene without layers is unchanged. Added in assets/v1.5.",
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "hero": {
+      "description": "One SVG with part ids: by default legs, arm-back, body, head (with eyes-open, eyes-closed, mouth-closed, mouth-open, mouth-wide inside) and arm-front; a rig lists its own ids in `parts` (assets/v1.5).",
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "svg", "rig", "poses"],
+      "properties": {
+        "id": { "description": "The script's cast id.", "$ref": "#/$defs/id" },
+        "svg": { "$ref": "#/$defs/path" },
+        "rig": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["viewbox", "neck", "front", "back"],
+          "properties": {
+            "viewbox": {
+              "description": "Width and height of the SVG's viewBox.",
+              "type": "array",
+              "prefixItems": [
+                { "type": "number", "exclusiveMinimum": 0 },
+                { "type": "number", "exclusiveMinimum": 0 }
+              ],
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "neck": { "description": "The head turns around it.", "$ref": "#/$defs/point" },
+            "front": { "description": "Shoulder of arm-front.", "$ref": "#/$defs/point" },
+            "back": { "description": "Shoulder of arm-back.", "$ref": "#/$defs/point" },
+            "blink": {
+              "description": "Frame offset of the blink, so heroes do not blink together.",
+              "type": "integer",
+              "minimum": 0
+            },
+            "holds": {
+              "description": "The back hand holds a prop: arm-back stays put.",
+              "type": "boolean"
+            },
+            "head_width": {
+              "description": "Width of the head with ears and hat, centred on the neck, in viewBox units; the camera keeps it whole in frame. Default 0.7 of the neck height. Added in assets/v1.3.",
+              "type": "number",
+              "exclusiveMinimum": 0
+            },
+            "points": {
+              "description": "Extra points per part id, in viewBox units: `pivot` is what a part turns around when a movement turns it (head, arm-front and arm-back use neck, front and back), `knee` and other joints are kept for the movements that bend. Added in assets/v1.5.",
+              "type": "object",
+              "propertyNames": { "$ref": "#/$defs/id" },
+              "additionalProperties": {
+                "type": "object",
+                "propertyNames": { "$ref": "#/$defs/id" },
+                "properties": {
+                  "parent": { "description": "A part whose turn this one follows (a shin follows its leg, a held prop its hand); this one then turns around its own `pivot` on top, if it has one. The parent needs a pivot too (the head and the arms have theirs). Added in T16; a held part in T17.", "$ref": "#/$defs/id" },
+                  "own": { "description": "A looped movement of this hero that turns this part all the time, standing or walking, besides what the hero's movement does with it (a tail). The part needs a `pivot`. Added in T17.", "$ref": "#/$defs/id" }
+                },
+                "additionalProperties": { "$ref": "#/$defs/point" }
+              }
+            }
+          }
+        },
+        "parts": {
+          "description": "The part ids of this hero's SVG, back to front. Default: the five-pose list of assets/v1 (legs, arm-back, body, head, eyes and mouths, arm-front). Added in assets/v1.5.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "moves": {
+          "description": "Movements as data, by movement id (walk, wave, ...). Added in assets/v1.5. A hero without `leg*` parts may not list `walk`; listing `fly` it is a flyer (T22): standing it plays `fly` all the time (hover, e.g. a `lift` bob), and a crossing act with move `fly` goes along a gentle arc.",
+          "type": "object",
+          "propertyNames": { "$ref": "#/$defs/id" },
+          "additionalProperties": { "$ref": "#/$defs/movement" }
+        },
+        "poses": {
+          "description": "Poses the hero may take; the engine adapter declares which it can draw.",
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/id" }
+        },
+        "facing": {
+          "description": "`front`: the hero's own SVG looks at the viewer. A crossing act then needs the view its direction shows (sideways: `side`, away from the viewer: `back`), so the hero never slides sideways facing the viewer. Absent: the hero is drawn the same from every direction. Added in assets/v1.5 (T20).",
+          "const": "front"
+        },
+        "views": {
+          "description": "Other views of the hero: `side` (looks right; drawn mirrored when it walks left) and `back` (seen from behind). Each is an SVG with its own rig, parts and movements; a crossing act draws the view its direction shows while the movement plays, and the hero's own SVG (front) when it stands. Added in assets/v1.5 (T20).",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "side": { "$ref": "#/$defs/view" },
+            "back": { "$ref": "#/$defs/view" }
+          }
+        }
+      }
+    },
+    "view": {
+      "description": "One view of a hero: the same shape as the hero's art, rig, parts and movements. The rig's viewbox equals the hero's.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["svg", "rig"],
+      "properties": {
+        "svg": { "$ref": "#/$defs/path" },
+        "rig": { "$ref": "#/$defs/hero/properties/rig" },
+        "parts": { "$ref": "#/$defs/hero/properties/parts" },
+        "moves": { "$ref": "#/$defs/hero/properties/moves" }
+      }
+    },
+    "act": {
+      "description": "Hero `hero` plays movement `move` in shot `shot`, from `at` seconds into the shot for `length` seconds (default: to the end of the shot). A movement runs its own cycle over and over (a looping one) or once and holds its last phase. With `from` and `to` (the plan's `where` words) the hero also crosses the frame over the entry's length, eased, standing at `from` before and at `to` after it (assets/v1.5, T14).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hero", "move", "shot"],
+      "properties": {
+        "hero": { "$ref": "#/$defs/id" },
+        "move": { "$ref": "#/$defs/id" },
+        "shot": { "$ref": "#/$defs/id" },
+        "at": { "$ref": "#/$defs/seconds" },
+        "length": { "type": "number", "exclusiveMinimum": 0 },
+        "from": { "$ref": "#/$defs/crossing_where" },
+        "to": { "$ref": "#/$defs/crossing_where" }
+      },
+      "dependentRequired": { "from": ["to"], "to": ["from"] }
+    },
+    "crossing_where": {
+      "description": "A `where` word of the plan a hero crosses the frame from or to (T14). Both words or neither.",
+      "enum": ["left", "center", "right", "foreground", "background"]
+    },
+    "movement": {
+      "description": "A movement as data (assets/v1.5): `cycle` frames, a few `phases` the render blends one into the next; a looping movement blends its last phase into its first. A phase turns parts, by part id, in degrees around their pivot, and may give `lift` (viewBox units, the whole figure goes up), `sway` (degrees, the whole figure leans around its feet) and `turn` (-1 looks left, 1 looks right: the head narrows and shifts, eyes and mouth further; a hero SVG group with id `shadow` stays on the ground while the figure goes up or down).",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["cycle", "phases"],
+      "properties": {
+        "cycle": { "type": "integer", "minimum": 2 },
+        "loop": { "description": "Default true; false plays once and holds the last phase.", "type": "boolean" },
+        "phases": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "object",
+            "propertyNames": { "$ref": "#/$defs/id" },
+            "additionalProperties": { "type": "number" }
+          }
+        }
+      }
+    },
+    "scene": {
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "image"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "image": { "description": "SVG or raster image of the whole scene.", "$ref": "#/$defs/path" },
+        "layers": {
+          "description": "Optional layers for parallax, back to front.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["image"],
+            "properties": {
+              "image": { "$ref": "#/$defs/path" },
+              "depth": {
+                "description": "0 at the camera, 1 at the horizon. All layers give it or none does (equal steps then); assets/v1.5.",
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            }
+          }
+        }
+      }
+    },
+    "still": {
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "image"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "image": { "$ref": "#/$defs/path" }
+      }
+    },
+    "clip": {
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "video"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "video": { "$ref": "#/$defs/path" }
+      }
+    },
+    "voice_line": {
+      "description": "A ready voice recording of one script line, or a narration track.",
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "text", "audio"],
+      "properties": {
+        "id": { "description": "The script's line id.", "$ref": "#/$defs/id" },
+        "who": { "description": "Cast id of the speaker; absent for a narrator off screen.", "$ref": "#/$defs/id" },
+        "text": {
+          "description": "The words as the project wrote them; shown verbatim, never changed.",
+          "type": "string",
+          "minLength": 1
+        },
+        "audio": { "$ref": "#/$defs/path" },
+        "pose": {
+          "description": "The pose the speaker takes while this line plays (default talking); one of the hero's poses. Added in assets/v1.1.",
+          "$ref": "#/$defs/id"
+        },
+        "words": {
+          "description": "Word timings for word-by-word captions; joined by spaces they equal the text.",
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["text", "start_s", "end_s"],
+            "properties": {
+              "text": { "type": "string", "minLength": 1 },
+              "start_s": { "$ref": "#/$defs/seconds" },
+              "end_s": { "$ref": "#/$defs/seconds" }
+            }
+          }
+        },
+        "mouth": {
+          "description": "Mouth levels per frame (0 closed, 1 open, 2 wide); they win over levels computed from the audio.",
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fps", "levels"],
+          "properties": {
+            "fps": { "type": "integer", "minimum": 1, "maximum": 120 },
+            "levels": { "type": "string", "pattern": "^[0-2]+$" }
+          }
+        }
+      }
+    },
+    "sound": {
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "audio"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "audio": {
+          "description": "A WAV, 16-bit PCM, when generated (ADR 012: it then has <name>.gen.json next to it).",
+          "$ref": "#/$defs/path"
+        },
+        "fallback": {
+          "description": "Id of another of the project's sounds played when this one is missing at render time (ADR 011). Added in assets/v1.4.",
+          "$ref": "#/$defs/id"
+        }
+      }
+    },
+    "music": {
+      "description": "A music bed mixed under the voice and sounds; the plan does not name it (ADR 013). Defaults: gain_db -18, duck_db -10, fade_s 0.5, start_s 0, end_s the video's end. Added in assets/v1.4.",
+      "allOf": [{ "$ref": "#/$defs/rights" }],
+      "type": "object",
+      "unevaluatedProperties": false,
+      "required": ["id", "audio"],
+      "properties": {
+        "id": { "$ref": "#/$defs/id" },
+        "audio": { "$ref": "#/$defs/path" },
+        "gain_db": { "description": "Level of the bed in dB.", "type": "number", "minimum": -80, "maximum": 0 },
+        "duck_db": {
+          "description": "A further drop in dB while a voice line plays.",
+          "type": "number",
+          "minimum": -60,
+          "maximum": 0
+        },
+        "fade_s": { "description": "Fade in at the start and out at the end.", "$ref": "#/$defs/seconds" },
+        "start_s": { "description": "Where in the video the bed starts.", "$ref": "#/$defs/seconds" },
+        "end_s": { "description": "Where in the video the bed ends; after start_s.", "$ref": "#/$defs/seconds" },
+        "fallback": {
+          "description": "Id of one of the project's sounds played when the bed is missing; absent: no music.",
+          "$ref": "#/$defs/id"
+        }
+      }
+    }
+  }
+}
