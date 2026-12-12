@@ -397,7 +397,298 @@ def apiary() -> dict[str, str]:
     }
 
 
-SCENES: dict[str, Callable[[], dict[str, str]]] = {"apiary": apiary}
+# --- rooms (T49) --------------------------------------------------------------------------
+
+FLOOR_Y = 1180  # where the back wall meets the floor; the heroes stand below it
+
+
+def room(wall: str, wall_shade: str, floor: str, floor_shade: str) -> list[str]:
+    """Back wall, skirting board and floor, edge to edge."""
+    return [
+        rect(0, 0, W, FLOOR_Y, wall, 0),
+        rect(0, 0, W, 120, wall_shade, 0),
+        rect(-10, FLOOR_Y, W + 20, H - FLOOR_Y + 10, floor, LINE),
+        rect(-10, FLOOR_Y + 260, W + 20, H - FLOOR_Y, floor_shade, 0),
+        rect(-10, FLOOR_Y - 26, W + 20, 26, WOOD_SHADE, LINE),
+    ]
+
+
+def window(x: float, y: float, w: float, h: float) -> list[str]:
+    """A window onto the apiary: sky, a hill, two hives, the frame and its cross."""
+    return [
+        rect(x - 14, y - 14, w + 28, h + 28, WOOD, LINE),
+        rect(x, y, w, h, SKY, LINE),
+        path(
+            f"M{x},{y + h * 0.62} Q{x + w * 0.5},{y + h * 0.45} {x + w},{y + h * 0.6} "
+            f"L{x + w},{y + h} L{x},{y + h} Z",
+            HILL_FAR,
+            0,
+        ),  # fmt: skip
+        *hive(x + w * 0.28, y + h * 0.9, 0.3, HIVES[0], 2),
+        *hive(x + w * 0.7, y + h * 0.88, 0.28, HIVES[1], 2),
+        rect(x + w / 2 - 6, y, 12, h, WOOD, LINE * 0.7),
+        rect(x, y + h * 0.42 - 6, w, 12, WOOD, LINE * 0.7),
+        rect(x - 24, y + h + 8, w + 48, 18, WOOD_SHADE, LINE),
+    ]
+
+
+def screen(x: float, y: float, w: float, h: float, show: str, rng: random.Random) -> list[str]:
+    """A monitor's face: the steel frame, the dark screen, its glow and what it shows:
+    `chart` (a line), `table` (rows, one picked out in pink), `code` (indented lines),
+    `gauge` (temperature and humidity bars), `cam` (the apiary seen by a camera)."""
+    pad = max(8.0, w * 0.06)
+    ix, iy, iw, ih = x + pad, y + pad, w - 2 * pad, h - 2 * pad
+    out = [rect(x, y, w, h, STEEL, LINE, 8), rect(ix, iy, iw, ih, SCREEN, 0, 4)]
+    if show == "chart":
+        pts = [f"{_f(ix + iw * i / 7)},{_f(iy + ih * rng.uniform(0.25, 0.8))}" for i in range(8)]
+        out.append(stroke("M" + " L".join(pts), max(3.0, w * 0.025), CYAN))
+    elif show == "table":
+        rows = 6
+        for r in range(rows):
+            ry = iy + ih * (r + 0.6) / rows
+            colour = PINK if r == 2 else (CYAN if r == 0 else "#ffffff")
+            out.append(stroke(f"M{_f(ix + iw * 0.06)},{_f(ry)} h{_f(iw * 0.18)}", 4, colour))
+            out.append(stroke(f"M{_f(ix + iw * 0.32)},{_f(ry)} h{_f(iw * rng.uniform(0.3, 0.6))}",
+                              4, colour))  # fmt: skip
+    elif show == "code":
+        for r in range(7):
+            ry = iy + ih * (r + 0.7) / 7.5
+            indent = [0, 1, 1, 2, 2, 1, 0][r] * iw * 0.08
+            colour = [CYAN, "#ffffff", CYAN, PINK, "#ffffff", CYAN, "#ffffff"][r]
+            out.append(stroke(f"M{_f(ix + iw * 0.06 + indent)},{_f(ry)} "
+                              f"h{_f(iw * rng.uniform(0.25, 0.55))}", 4, colour))  # fmt: skip
+    elif show == "gauge":
+        for k, (level, colour) in enumerate([(0.35, CYAN), (0.75, "#ffffff")]):
+            bx = ix + iw * (0.18 + k * 0.42)
+            out.append(rect(bx, iy + ih * 0.15, iw * 0.22, ih * 0.7, SCREEN_SHADE, 3, 4))
+            fill_h = ih * 0.7 * level
+            out.append(rect(bx, iy + ih * 0.85 - fill_h, iw * 0.22, fill_h, colour, 0, 4))
+    elif show == "cam":
+        out.append(rect(ix, iy, iw, ih, "#6fae6a", 0, 4))
+        out.append(rect(ix, iy, iw, ih * 0.45, SKY, 0, 4))
+        for k in range(3):
+            out += hive(ix + iw * (0.22 + k * 0.28), iy + ih * 0.9, iw / 560, HIVES[k], 2)
+        out.append(ellipse(ix + iw * 0.9, iy + ih * 0.12, 6, 6, "#e54b4b", 0))
+    out.append(f'<rect x="{_f(ix)}" y="{_f(iy)}" width="{_f(iw)}" height="{_f(ih)}"'
+               f' fill="{CYAN}" fill-opacity="0.10"/>')  # fmt: skip
+    return out
+
+
+def desk(x: float, top: float, w: float, floor: float, colour: str = WOOD) -> list[str]:
+    """A table seen from the front: a thick top and two legs to the floor."""
+    return [
+        rect(x + 20, top + 20, 22, floor - top - 20, WOOD_SHADE, LINE),
+        rect(x + w - 42, top + 20, 22, floor - top - 20, WOOD_SHADE, LINE),
+        rect(x, top, w, 30, colour, LINE, 4),
+    ]
+
+
+def jar(x: float, bottom: float, s: float = 1.0) -> list[str]:
+    """A jar of honey with a lid."""
+    return [
+        rect(x - 20 * s, bottom - 48 * s, 40 * s, 48 * s, AMBER, LINE * 0.6, 8 * s),
+        rect(x - 22 * s, bottom - 58 * s, 44 * s, 12 * s, "#c7cdd3", LINE * 0.6, 3 * s),
+        rect(x - 12 * s, bottom - 38 * s, 7 * s, 24 * s, "#f6cf7a", 0, 3 * s),
+    ]
+
+
+def shelf(x: float, y: float, w: float) -> list[str]:
+    return [
+        rect(x, y, w, 16, WOOD, LINE),
+        path(f"M{x + 20},{y + 16} l0,30 l30,-30 Z", WOOD_SHADE, LINE * 0.6),
+        path(f"M{x + w - 20},{y + 16} l0,30 l-30,-30 Z", WOOD_SHADE, LINE * 0.6),
+    ]
+
+
+def lamp(x: float, y: float) -> list[str]:
+    """A bulb on a cord from the ceiling, its warm light."""
+    return [
+        stroke(f"M{x},0 V{y - 30}", 4),
+        f'<circle cx="{x}" cy="{y}" r="120" fill="#ffe9a8" fill-opacity="0.18"/>',
+        rect(x - 16, y - 34, 32, 16, STEEL, 3, 3),
+        ellipse(x, y, 22, 24, "#ffe9a8", 4),
+    ]
+
+
+def queen_lab() -> dict[str, str]:
+    """Лабораторія матковивідника: insemination stand under a microscope, incubators with
+    displays, a monitor with queen records."""
+    rng = random.Random(491)
+    lab_wall, lab_shade = "#e3efe8", "#d0e2d8"
+    back = [
+        *room(lab_wall, lab_shade, "#d3d9d6", "#c3cac7"),
+        *[
+            stroke(f"M{x},{FLOOR_Y + 4} L{x * 1.9 - 513},{H}", 3, "#b6bdb9")
+            for x in range(60, 1080, 160)
+        ],  # fmt: skip
+        *window(70, 300, 300, 330),
+        *screen(470, 300, 520, 330, "table", rng),
+        *shelf(470, 690, 520),
+    ]
+    for k in range(6):  # queen cages on the shelf: small boxes with a mesh
+        bx = 500 + k * 80
+        back += [rect(bx, 646, 56, 44, "#e6c28f", 4, 3), rect(bx + 10, 656, 36, 24, "#f7f1e1", 2)]
+    furniture = [
+        *desk(40, 1000, 1000, FLOOR_Y + 40, "#f2f4f3"),
+        # the incubator: a white cabinet, a glass door with queen cells, a display
+        rect(760, 700, 250, 300, "#f7f9f8", LINE, 10),
+        shade(960, 712, 40, 276),
+        rect(785, 730, 160, 210, "#cfe9ee", LINE * 0.7, 6),
+        *screen(800, 950, 130, 46, "gauge", rng),
+    ]
+    for r in range(3):
+        for c in range(4):
+            cx, cy = 808 + c * 38, 760 + r * 62
+            furniture.append(path(f"M{cx},{cy} q14,40 28,0 Z", AMBER, 3))
+    # the insemination stand: a stereo microscope on its base, two holder arms, a lamp
+    furniture += [
+        rect(180, 960, 280, 40, STEEL, LINE, 6),
+        rect(300, 760, 34, 200, STEEL, LINE, 6),
+        path("M250,770 l130,-30 l20,40 l-130,30 Z", "#e9ecef", LINE),
+        rect(262, 700, 26, 70, STEEL, LINE * 0.8, 6),
+        rect(296, 692, 26, 70, STEEL, LINE * 0.8, 6),
+        rect(270, 850, 40, 60, "#e9ecef", LINE * 0.8, 6),
+        stroke("M200,930 q40,-60 90,-40", LINE, STEEL),
+        stroke("M440,930 q-40,-70 -120,-50", LINE, STEEL),
+        rect(316, 868, 8, 30, AMBER, 2),
+        ellipse(560, 980, 40, 18, "#f7f1e1", LINE * 0.8),
+        *jar(640, 1000, 0.9),
+    ]
+    near = [
+        rect(820, 1500, 160, 26, "#f2f4f3", LINE, 8),
+        rect(888, 1526, 24, 300, STEEL, LINE),
+        path("M820,1840 l160,0 l-40,-30 l-80,0 Z", STEEL_SHADE, LINE),
+        path("M60,1880 l120,0 l-20,-140 l-80,0 Z", "#c98e63", LINE),
+        ellipse(120, 1700, 90, 70, TREE, LINE),
+        path("M70,1700 q50,40 110,-10", TREE_SHADE, 0),
+    ]
+    return {
+        "layer-1-room": svg("queen-lab: walls, window, records monitor", back),
+        "layer-2-benches": svg("queen-lab: bench, microscope stand, incubator", furniture),
+        "layer-3-near": svg("queen-lab: stool, a plant", near),
+    }
+
+
+def wintering_cellar() -> dict[str, str]:
+    """Зимівник: a cellar, wintering hives on racks, ventilation ducts, a climate-control
+    panel with a screen."""
+    rng = random.Random(492)
+    stone, stone_shade = "#9b9086", "#857b72"
+    back = [*room(stone, stone_shade, "#8d7a62", "#7c6a54")]
+    for row in range(14):  # brick courses
+        y = 140 + row * 75
+        back.append(stroke(f"M0,{y} H{W}", 3, stone_shade))
+        for k in range(8):
+            x = (k * 150 + (75 if row % 2 else 0)) % (W + 75)
+            back.append(stroke(f"M{x},{y} v75", 3, stone_shade))
+    back += [
+        path(f"M0,0 H{W} V170 Q{W / 2},40 0,170 Z", "#6f655d", LINE),  # the vault
+        # ventilation: a duct along the vault, down to a grille
+        rect(-10, 210, 760, 70, "#b9c0c7", LINE, 30),
+        rect(690, 210, 70, 330, "#b9c0c7", LINE, 30),
+        rect(670, 540, 110, 80, "#a7afb7", LINE, 8),
+        *[stroke(f"M684,{556 + k * 16} h82", 3) for k in range(4)],
+        # the climate-control panel with its screen
+        rect(830, 560, 200, 300, "#d9dde1", LINE, 10),
+        *screen(848, 580, 164, 150, "gauge", rng),
+        ellipse(880, 790, 16, 16, CYAN, 4),
+        ellipse(930, 790, 16, 16, "#7fd16b", 4),
+        rect(960, 778, 50, 24, STEEL, 3, 4),
+        *lamp(430, 470),
+    ]
+    racks = []
+    for x0, colours in ((30, (0, 1, 2)), (470, (3, 4, 5))):
+        for tier, base in enumerate((880, 1140)):
+            racks += [rect(x0, base, 330, 24, WOOD, LINE)]
+            for k in range(2):
+                racks += hive(x0 + 85 + k * 165, base, 0.85, HIVES[colours[(k + tier) % 3]], 2)
+        racks += [rect(x0 - 6, 600, 24, 600, WOOD_SHADE, LINE),
+                  rect(x0 + 312, 600, 24, 600, WOOD_SHADE, LINE)]  # fmt: skip
+    near = [
+        # the cellar steps coming down at the front left
+        path("M-10,1560 H260 V1640 H160 V1720 H60 V1800 H-10 Z", "#7a6650", LINE),
+        stroke("M-10,1640 H160 M-10,1720 H60", LINE * 0.6),
+        path("M820,1880 l150,0 l-20,-150 l-110,0 Z", STEEL, LINE),
+        ellipse(895, 1730, 55, 12, "#b9c0c7", LINE * 0.8),
+    ]
+    return {
+        "layer-1-room": svg("wintering-cellar: walls, vault, duct, climate panel, lamp", back),
+        "layer-2-racks": svg("wintering-cellar: racks with wintering hives", racks),
+        "layer-3-near": svg("wintering-cellar: steps, a bucket", near),
+    }
+
+
+def workshop() -> dict[str, str]:
+    """Пасічна майстерня: machines, new boxes and frames, a computer driving a machine."""
+    rng = random.Random(493)
+    planks, planks_shade = "#d9b48a", "#c79f74"
+    back = [*room(planks, planks_shade, "#b8b2a8", "#a8a298")]
+    back += [stroke(f"M{x},120 V{FLOOR_Y - 26}", 3, planks_shade) for x in range(90, W, 120)]
+    back += [
+        *window(660, 260, 320, 300),
+        # pegboard with tools
+        rect(60, 300, 500, 330, "#e8d3b0", LINE, 6),
+        *[
+            ellipse(90 + c * 40, 325 + r * 40, 3, 3, planks_shade, 0)
+            for r in range(8)
+            for c in range(12)
+        ],  # fmt: skip
+        path("M110,360 h130 l-20,60 h-110 Z", "#c7cdd3", LINE * 0.7),  # saw blade
+        rect(100, 360, 40, 60, "#c0392b", LINE * 0.7, 8),
+        rect(300, 350, 16, 120, WOOD, LINE * 0.7),  # hammer
+        rect(270, 340, 76, 30, STEEL, LINE * 0.7, 4),
+        rect(400, 350, 20, 140, AMBER, LINE * 0.7, 6),  # screwdriver
+        rect(406, 490, 8, 70, "#c7cdd3", LINE * 0.5),
+        ellipse(490, 420, 40, 40, "none", LINE),  # coil of cable
+    ]
+    raw = "#e6c28f"
+    bench = [
+        # the CNC router on its table: a gantry over a frame being cut, driven by the computer
+        *desk(40, 960, 560, FLOOR_Y + 40),
+        rect(80, 900, 480, 60, "#c7cdd3", LINE, 6),
+        rect(110, 700, 30, 200, STEEL, LINE),
+        rect(500, 700, 30, 200, STEEL, LINE),
+        rect(100, 690, 440, 40, STEEL, LINE, 6),
+        rect(300, 730, 50, 110, "#e9ecef", LINE, 6),
+        rect(318, 840, 14, 40, "#c7cdd3", LINE * 0.7),
+        rect(180, 880, 280, 24, raw, LINE * 0.8),
+        stroke("M330,880 l-20,-12 M330,880 l25,-14 M330,880 l5,-22", 3, AMBER),
+        stroke("M560,730 C620,760 640,880 700,880", 5, STEEL),
+        # the computer on a desk at the right
+        *desk(660, 960, 380, FLOOR_Y + 40),
+        *screen(700, 700, 300, 210, "code", rng),
+        rect(830, 910, 40, 50, STEEL, LINE),
+        rect(720, 940, 220, 20, "#9aa3ab", LINE * 0.7, 4),
+    ]
+    near = []
+    for k, y in enumerate((1560, 1460, 1360)):  # a stack of new hive boxes, bare wood
+        near += [rect(780 - k * 6, y, 240, 100, raw, LINE), shade(984 - k * 6, y, 36, 100),
+                 rect(870 - k * 6, y + 34, 60, 14, WOOD_SHADE, LINE * 0.6, 4)]  # fmt: skip
+    for k in range(3):  # new frames leaning on the wall: a top bar, two sides, the gap
+        fx = 70 + k * 70
+        near += [
+            path(f"M{fx},1880 l60,-280 l150,0 l-60,280 Z", raw, LINE * 0.8),
+            path(f"M{fx + 22},1866 l52,-244 l110,0 l-52,244 Z", "#a8a298", LINE * 0.6),
+        ]
+    near += [
+        rect(780, 1660, 240, 20, WOOD_SHADE, LINE),
+        *[
+            stroke(f"M{x},1890 q10,-14 20,0 q10,14 20,0", 3, AMBER) for x in (380, 470, 560, 640)
+        ],  # fmt: skip
+    ]
+    return {
+        "layer-1-room": svg("workshop: plank walls, window, pegboard with tools", back),
+        "layer-2-machines": svg("workshop: CNC router, the computer that drives it", bench),
+        "layer-3-near": svg("workshop: new hive boxes, frames, shavings", near),
+    }
+
+
+SCENES: dict[str, Callable[[], dict[str, str]]] = {
+    "apiary": apiary,
+    "queen-lab": queen_lab,
+    "wintering-cellar": wintering_cellar,
+    "workshop": workshop,
+}
 
 
 def flatten(folder: Path, layers: dict[str, str]) -> None:

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>queen-lab: stool, a plant</title>
+  <rect x="820" y="1500" width="160" height="26" rx="8" fill="#f2f4f3" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="888" y="1526" width="24" height="300" rx="0" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M820,1840 l160,0 l-40,-30 l-80,0 Z" fill="#363a40" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M60,1880 l120,0 l-20,-140 l-80,0 Z" fill="#c98e63" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="120" cy="1700" rx="90" ry="70" fill="#5e9c55" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M70,1700 q50,40 110,-10" fill="#4b8445"/>
+</svg>

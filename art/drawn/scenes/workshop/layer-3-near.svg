@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>workshop: new hive boxes, frames, shavings</title>
+  <rect x="780" y="1560" width="240" height="100" rx="0" fill="#e6c28f" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="984" y="1560" width="36" height="100" fill="#3a2a1e" fill-opacity="0.14"/>
+  <rect x="870" y="1594" width="60" height="14" rx="4" fill="#71523a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="774" y="1460" width="240" height="100" rx="0" fill="#e6c28f" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="978" y="1460" width="36" height="100" fill="#3a2a1e" fill-opacity="0.14"/>
+  <rect x="864" y="1494" width="60" height="14" rx="4" fill="#71523a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="768" y="1360" width="240" height="100" rx="0" fill="#e6c28f" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="972" y="1360" width="36" height="100" fill="#3a2a1e" fill-opacity="0.14"/>
+  <rect x="858" y="1394" width="60" height="14" rx="4" fill="#71523a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M70,1880 l60,-280 l150,0 l-60,280 Z" fill="#e6c28f" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M92,1866 l52,-244 l110,0 l-52,244 Z" fill="#a8a298" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M140,1880 l60,-280 l150,0 l-60,280 Z" fill="#e6c28f" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M162,1866 l52,-244 l110,0 l-52,244 Z" fill="#a8a298" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M210,1880 l60,-280 l150,0 l-60,280 Z" fill="#e6c28f" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M232,1866 l52,-244 l110,0 l-52,244 Z" fill="#a8a298" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="780" y="1660" width="240" height="20" rx="0" fill="#71523a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M380,1890 q10,-14 20,0 q10,14 20,0" fill="none" stroke="#e8a33a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M470,1890 q10,-14 20,0 q10,14 20,0" fill="none" stroke="#e8a33a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M560,1890 q10,-14 20,0 q10,14 20,0" fill="none" stroke="#e8a33a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M640,1890 q10,-14 20,0 q10,14 20,0" fill="none" stroke="#e8a33a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

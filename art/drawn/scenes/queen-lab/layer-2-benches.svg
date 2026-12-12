@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">
+  <title>queen-lab: bench, microscope stand, incubator</title>
+  <rect x="60" y="1020" width="22" height="200" rx="0" fill="#71523a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="998" y="1020" width="22" height="200" rx="0" fill="#71523a" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="40" y="1000" width="1000" height="30" rx="4" fill="#f2f4f3" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="760" y="700" width="250" height="300" rx="10" fill="#f7f9f8" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="960" y="712" width="40" height="276" fill="#3a2a1e" fill-opacity="0.14"/>
+  <rect x="785" y="730" width="160" height="210" rx="6" fill="#cfe9ee" stroke="#3a2a1e" stroke-width="4.2" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="800" y="950" width="130" height="46" rx="8" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="808" y="958" width="114" height="30" rx="4" fill="#1d3440"/>
+  <rect x="828.5" y="962.5" width="25.1" height="21" rx="4" fill="#152731" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="828.5" y="976.1" width="25.1" height="7.3" rx="4" fill="#3fd0e0"/>
+  <rect x="876.4" y="962.5" width="25.1" height="21" rx="4" fill="#152731" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="876.4" y="967.8" width="25.1" height="15.8" rx="4" fill="#ffffff"/>
+  <rect x="808" y="958" width="114" height="30" fill="#3fd0e0" fill-opacity="0.10"/>
+  <path d="M808,760 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M846,760 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M884,760 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M922,760 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M808,822 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M846,822 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M884,822 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M922,822 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M808,884 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M846,884 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M884,884 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M922,884 q14,40 28,0 Z" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="180" y="960" width="280" height="40" rx="6" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="300" y="760" width="34" height="200" rx="6" fill="#4a4f57" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M250,770 l130,-30 l20,40 l-130,30 Z" fill="#e9ecef" stroke="#3a2a1e" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="262" y="700" width="26" height="70" rx="6" fill="#4a4f57" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="296" y="692" width="26" height="70" rx="6" fill="#4a4f57" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="270" y="850" width="40" height="60" rx="6" fill="#e9ecef" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <path d="M200,930 q40,-60 90,-40" fill="none" stroke="#4a4f57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M440,930 q-40,-70 -120,-50" fill="none" stroke="#4a4f57" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="316" y="868" width="8" height="30" rx="0" fill="#e8a33a" stroke="#3a2a1e" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>
+  <ellipse cx="560" cy="980" rx="40" ry="18" fill="#f7f1e1" stroke="#3a2a1e" stroke-width="4.8" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="622" y="956.8" width="36" height="43.2" rx="7.2" fill="#e8a33a" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="620.2" y="947.8" width="39.6" height="10.8" rx="2.7" fill="#c7cdd3" stroke="#3a2a1e" stroke-width="3.6" stroke-linejoin="round" stroke-linecap="round"/>
+  <rect x="629.2" y="965.8" width="6.3" height="21.6" rx="2.7" fill="#f6cf7a"/>
+</svg>

@@ -64,10 +64,10 @@ def main() -> None:
         cards.append(
             f'<div class="card" id="c-{char}"><div class="bob">{svg}</div>'
             f"<h2>{ua_name} / {de_name}</h2>"
-            f'<button class="btn" onclick="play(\'c-{char}\',\'audition/{char}/{ua}.wav\')">▶ українською '
-            f'<small>{cast[char]["ua"]["engine"]}</small></button>'
-            f'<button class="btn" onclick="play(\'c-{char}\',\'audition/{char}/{de}.wav\')">▶ deutsch '
-            f'<small>{cast[char]["de"]["engine"]}</small></button></div>'
+            f"<button class=\"btn\" onclick=\"play('c-{char}','audition/{char}/{ua}.wav')\">▶ українською "
+            f"<small>{cast[char]['ua']['engine']}</small></button>"
+            f"<button class=\"btn\" onclick=\"play('c-{char}','audition/{char}/{de}.wav')\">▶ deutsch "
+            f"<small>{cast[char]['de']['engine']}</small></button></div>"
         )
     page = (
         f"<html><head><meta charset='utf-8'><title>Пасічник: каст</title><style>{CSS}</style></head>"
