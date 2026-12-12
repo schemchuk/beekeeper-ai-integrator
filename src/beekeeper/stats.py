@@ -1,15 +1,22 @@
-"""Daily `stats/v1.1` export of the factory's YouTube Shorts for the producer (T38, T39).
+"""Daily `stats/v1.2` export of the factory's YouTube Shorts for the producer (T38, T39, T56).
 
 Postpilot publishes the German reel on Volodymyr's main channel "shemchuk", next to his own
 videos. A Short is the factory's when its title is the start of the first line of the
 episode's `post_de.txt` (postpilot takes the first line, or its first sentence when the line
 is over 100 characters), so his own videos never get into the export.
 
-One file per Short, `stats/<video_id>.json`, in the producer's contract `stats/v1.1`
-(schemchuk/producer, ADR 011, its T20): ids, totals with likes, comments, shares and
+One file per Short, `stats/<video_id>.json`, in the producer's contract `stats/v1.2`
+(schemchuk/producer, ADR 011, its T20, T29): ids, totals with likes, comments, shares and
 subscribers gained, views by traffic source, the retention curve and the timeline of lines by
 id. Never the text of a line or a title, never a token. Read-only: `yt-analytics.readonly`
 (H3) and the public Data API with a key.
+
+Every Analytics query names the channel by id (T56): the token's Google account owns both his
+channels, and `channel==MINE` answers for whichever channel the account calls its own. YouTube
+refuses a query for a channel the token cannot read, and a refusal stops the export. With no
+Analytics row for a Short yet, the file carries the public counters (`totals.source: public`).
+A drawn reel's file names the director's plan it was built from (`plan_id`), so the producer
+compares the classic and the drawn look.
 """
 
 from __future__ import annotations
@@ -18,6 +25,7 @@ import datetime as dt
 import json
 import logging
 import os
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -30,9 +38,11 @@ DATA_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_API = "https://oauth2.googleapis.com/token"
 CHANNEL_ID = "UCBitajaLEkWktRwP3-_3UfA"  # his main channel "shemchuk", where postpilot posts
 PACIFIC = ZoneInfo("America/Los_Angeles")
-CONTRACT = "stats/v1.1"
+CONTRACT = "stats/v1.2"
 PROJECT = "beekeeper"
 STATS_DIR = Path("stats")
+PLAN_FILE = "plan-de.json"  # the director's shotplan/v1 of a drawn German reel (ADR 013, T53)
+_PLAN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 PAGES = 4  # uploads read per run: 4 x 50 newest, 1 unit each
 MIN_TITLE = 12  # a shorter title is too weak to call a video the factory's
 TOTALS = (
@@ -91,6 +101,11 @@ class YouTube:
             response = self.client.get(url, params=params, **kw)
         except httpx.HTTPError as exc:
             raise StatsError(f"{what} failed ({type(exc).__name__})") from None
+        if response.status_code in (401, 403) and url.startswith(ANALYTICS_API):
+            raise StatsError(
+                f"{what} refused (HTTP {response.status_code}): the token cannot read channel "
+                f"{CHANNEL_ID}, or is revoked; nothing more is written"
+            )
         if response.status_code != 200:
             raise StatsError(f"{what} failed (HTTP {response.status_code})")
         return response
@@ -120,7 +135,7 @@ class YouTube:
         self, start: dt.date, end: dt.date, metrics: str, dimensions: str, video: str
     ) -> list[dict[str, Any]]:
         params = {
-            "ids": "channel==MINE",
+            "ids": f"channel=={CHANNEL_ID}",  # never MINE: his two channels share a token
             "startDate": start.isoformat(),
             "endDate": end.isoformat(),
             "metrics": metrics,
@@ -132,6 +147,20 @@ class YouTube:
         data = body.json()
         names = [column["name"] for column in data.get("columnHeaders", [])]
         return [dict(zip(names, row, strict=False)) for row in data.get("rows", [])]
+
+    def public_statistics(self, video: str) -> dict[str, int] | None:
+        """Public counters of one Short (views, likes, comments), or None if YouTube has none.
+
+        A counter the video hides (comments off) is left out, never 0.
+        """
+        params = {"part": "statistics", "id": video, "key": self._required("YOUTUBE_API_KEY")}
+        items = self._get(f"{DATA_API}/videos", params, "YouTube statistics").json().get("items")
+        if not items:
+            return None
+        stats = items[0].get("statistics", {})
+        names = {"views": "viewCount", "likes": "likeCount", "comments": "commentCount"}
+        found = {key: int(stats[name]) for key, name in names.items() if name in stats}
+        return found if "views" in found else None
 
     def uploads(self) -> list[dict[str, str]]:
         """The newest uploads of the main channel: id, title, published_at."""
@@ -218,6 +247,18 @@ def timeline(out: Path) -> tuple[list[dict[str, Any]], float | None]:
     return lines, round(data["duration"] / fps, 3)
 
 
+def plan_id(out: Path) -> str | None:
+    """The id of the director's plan a drawn reel was built from; None for a classic reel."""
+    path = out / PLAN_FILE
+    if not path.is_file():
+        return None
+    try:
+        value = json.loads(path.read_text(encoding="utf-8")).get("id")
+    except (OSError, ValueError, AttributeError):
+        return None
+    return value if isinstance(value, str) and _PLAN_ID.match(value) else None
+
+
 def _utc(moment: dt.datetime) -> str:
     return moment.astimezone(dt.UTC).isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -234,52 +275,74 @@ def build_stats(
     duration_s: float,
     lines: list[dict[str, Any]],
     now: dt.datetime,
-) -> dict[str, Any]:
-    """One `stats/v1.1` document. No rows from YouTube means not enough data, never zeros."""
+    plan: str | None = None,
+) -> dict[str, Any] | None:
+    """One `stats/v1.2` document, or None when YouTube has no numbers for the Short yet.
+
+    Analytics first. With no Analytics row (the Short is young or small), the totals are the
+    public counters with `totals.source: public`: `engaged_views` null, the average-view
+    numbers null, no shares, subscribers, retention curve or traffic; never zeros (T56).
+    """
     video = upload["id"]
     published = dt.datetime.fromisoformat(upload["published_at"].replace("Z", "+00:00"))
     start = published.astimezone(PACIFIC).date()
     end = max(now.astimezone(PACIFIC).date(), start)
     rows = api.query(start, end, TOTALS, "video", video)
-    totals = rows[0] if rows else {}
-    curve = api.query(start, end, RETENTION, "elapsedVideoTimeRatio", video)
-    points = sorted(
-        (
-            {
-                "elapsedVideoTimeRatio": float(row["elapsedVideoTimeRatio"]),
-                "audienceWatchRatio": float(row["audienceWatchRatio"]),
-                "relativeRetentionPerformance": float(row["relativeRetentionPerformance"]),
-            }
-            for row in curve
-        ),
-        key=lambda point: point["elapsedVideoTimeRatio"],
-    )
-    sources = api.query(start, end, "views", "insightTrafficSourceType", video)
-    traffic = {
-        str(row["insightTrafficSourceType"]): int(_number(row, "views") or 0) for row in sources
-    }
-    counts = {
-        name: int(value)
-        for name, metric in COUNTS.items()
-        if (value := _number(totals, metric)) is not None
-    }
+    totals = rows[0] if rows and rows[0].get("views") is not None else {}
+    public = None if totals else api.public_statistics(video)
+    if not totals and public is None:
+        return None
+    points: list[dict[str, float]] = []
+    traffic: dict[str, int] = {}
+    if public is None:
+        curve = api.query(start, end, RETENTION, "elapsedVideoTimeRatio", video)
+        points = sorted(
+            (
+                {
+                    "elapsedVideoTimeRatio": float(row["elapsedVideoTimeRatio"]),
+                    "audienceWatchRatio": float(row["audienceWatchRatio"]),
+                    "relativeRetentionPerformance": float(row["relativeRetentionPerformance"]),
+                }
+                for row in curve
+            ),
+            key=lambda point: point["elapsedVideoTimeRatio"],
+        )
+        sources = api.query(start, end, "views", "insightTrafficSourceType", video)
+        traffic = {
+            str(row["insightTrafficSourceType"]): int(_number(row, "views") or 0) for row in sources
+        }
+        counted: dict[str, Any] = {
+            "views": int(_number(totals, "views") or 0),
+            "engaged_views": int(_number(totals, "engagedViews") or 0),
+            "average_view_percentage": _number(totals, "averageViewPercentage"),
+            "average_view_duration_s": _number(totals, "averageViewDuration"),
+            **{
+                name: int(value)
+                for name, metric in COUNTS.items()
+                if (value := _number(totals, metric)) is not None
+            },
+            "source": "analytics",
+        }
+    else:
+        counted = {
+            "views": public["views"],
+            "engaged_views": None,
+            "average_view_percentage": None,
+            "average_view_duration_s": None,
+            **{key: value for key, value in public.items() if key != "views"},
+            "source": "public",
+        }
     doc: dict[str, Any] = {
         "contract": CONTRACT,
         "made_at": _utc(now),
         "project": PROJECT,
         "video_id": video,
         "episode_id": episode,
-        "plan_id": None,
+        "plan_id": plan,
         "published_at": _utc(published),
         "period": {"start": start.isoformat(), "end": end.isoformat()},
         "duration_s": duration_s,
-        "totals": {
-            "views": int(_number(totals, "views") or 0),
-            "engaged_views": int(_number(totals, "engagedViews") or 0),
-            "average_view_percentage": _number(totals, "averageViewPercentage"),
-            "average_view_duration_s": _number(totals, "averageViewDuration"),
-            **counts,
-        },
+        "totals": counted,
         "retention": (
             {"status": "ok", "points": points} if points else {"status": "not_enough_data"}
         ),
@@ -313,7 +376,10 @@ def export(
         if not duration:
             result.skipped[folder.name] = "no timeline-de.json, length unknown"
             continue
-        doc = build_stats(api, folder.name, upload, duration, lines, current)
+        doc = build_stats(api, folder.name, upload, duration, lines, current, plan_id(folder))
+        if doc is None:
+            result.skipped[folder.name] = "YouTube has no numbers for it yet"
+            continue
         path = target / f"{upload['id']}.json"
         temp = path.with_suffix(".tmp")
         temp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

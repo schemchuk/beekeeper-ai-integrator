@@ -39,11 +39,15 @@ systemctl --user daemon-reload
 systemctl --user enable --now beekeeper-stats.timer
 ```
 
-Every day 07:30 Berlin `beekeeper stats` writes `stats/<video_id>.json` (contract `stats/v1`
+Every day 07:30 Berlin `beekeeper stats` writes `stats/<video_id>.json` (contract `stats/v1.2`
 of [the producer](https://github.com/schemchuk/producer), ignored by git) for each built
 episode whose Short is on the main channel "shemchuk": the Short's title must start the
 first line of `out/<episode>/post_de.txt`, so his own videos stay out. It reads
 `YOUTUBE_ANALYTICS_*` (read-only consent, producer H3) and `YOUTUBE_API_KEY` from `.env`.
+Every Analytics query names the channel by id, never `channel==MINE` (his two channels share
+one Google account); a refused query (HTTP 401/403) stops the export. A Short with no
+Analytics row yet gets the public counters (`totals.source: public`, `engaged_views` null). A
+drawn reel's file carries the id of the director's plan in `out/<episode>/plan-de.json` (T56).
 
 Before each start the unit waits up to 10 minutes for DNS (`ExecStartPre`, `getent hosts
 www.googleapis.com`): a user unit cannot order itself after the system's `network-online.target`,

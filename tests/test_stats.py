@@ -1,4 +1,4 @@
-"""stats/v1.1 export for the producer (T38, T39) from recorded answers; no tokens, no network."""
+"""stats/v1.2 export for the producer (T38, T39, T56) from recorded answers, no network."""
 
 import datetime as dt
 import json
@@ -8,21 +8,23 @@ import httpx
 import jsonschema
 import pytest
 
-from beekeeper.stats import StatsError, YouTube, export, match
+from beekeeper.stats import CHANNEL_ID, StatsError, YouTube, export, match
 
 FIXTURES = Path(__file__).parent / "fixtures/stats"
 ANSWERS = json.loads((FIXTURES / "answers.json").read_text("utf-8"))
-# Copy of the producer's contract (schemchuk/producer schema/stats.v1.1.json at 9b2c329,
+# Copy of the producer's contract (schemchuk/producer schema/stats.v1.2.json at 5008e2f,
 # see README there).
-SCHEMA = json.loads((FIXTURES / "stats.v1.1.json").read_text("utf-8"))
+SCHEMA = json.loads((FIXTURES / "stats.v1.2.json").read_text("utf-8"))
+PLAN = "plan-005-de-hivewood-20261220T060000Z"
 NOW = dt.datetime(2026, 12, 4, 6, 30, tzinfo=dt.UTC)
 SPOKEN = "Jede Woche dasselbe Formular"
 
 
 class Recorded:
-    def __init__(self, fail_analytics: bool = False):
+    def __init__(self, fail_analytics: int = 0, public: bool = True):
         self.requests: list[httpx.Request] = []
         self.fail_analytics = fail_analytics
+        self.public = public
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
@@ -32,9 +34,14 @@ class Recorded:
         if request.url.path.endswith("/playlistItems"):
             assert params["playlistId"] == "UUBitajaLEkWktRwP3-_3UfA"
             return httpx.Response(200, json=ANSWERS["uploads"])
+        if request.url.path.endswith("/videos"):
+            assert params["part"] == "statistics"
+            answer = ANSWERS["videos"][params["id"]] if self.public else {"items": []}
+            return httpx.Response(200, json=answer)
         if request.url.path.endswith("/reports"):
+            assert params["ids"] == f"channel=={CHANNEL_ID}"  # never channel==MINE (T56)
             if self.fail_analytics:
-                return httpx.Response(403, json={"error": "secret detail"})
+                return httpx.Response(self.fail_analytics, json={"error": "secret detail"})
             video = params["filters"].removeprefix("video==")
             kind = {"video": "totals", "insightTrafficSourceType": "traffic"}.get(
                 params["dimensions"], "curve"
@@ -109,8 +116,10 @@ def test_recorded_answer_becomes_a_valid_file(root):
         "comments": 2,
         "shares": 3,
         "subscribers_gained": 1,
+        "source": "analytics",
     }
-    assert doc["contract"] == "stats/v1.1"
+    assert doc["contract"] == "stats/v1.2"
+    assert doc["plan_id"] is None  # a classic reel has no director's plan
     assert doc["traffic"] == {"SHORTS": 377, "SUBSCRIBER": 22, "YT_SEARCH": 13}
     ratios = [p["elapsedVideoTimeRatio"] for p in doc["retention"]["points"]]
     assert ratios == [0.01, 0.5, 1.0]
@@ -129,14 +138,43 @@ def test_his_own_videos_and_unpublished_episodes_stay_out(root):
     }
 
 
-def test_video_without_enough_views_is_not_enough_data_not_zeros(root):
+def test_short_without_analytics_row_gets_public_counters_never_zeros(root):
     export(_api(root, Recorded()), root, now=NOW)
     doc = _read(root, "AAAAAAAAAA5")
+    # comments are hidden on it: left out, never 0; Analytics-only numbers null or absent
+    assert doc["totals"] == {
+        "views": 57,
+        "engaged_views": None,
+        "average_view_percentage": None,
+        "average_view_duration_s": None,
+        "likes": 4,
+        "source": "public",
+    }
     assert doc["retention"] == {"status": "not_enough_data"}
-    assert doc["totals"]["average_view_percentage"] is None
-    assert doc["totals"]["average_view_duration_s"] is None
-    # No counts and no traffic from YouTube: left out, never written as zeros.
-    assert "likes" not in doc["totals"] and "traffic" not in doc
+    assert "traffic" not in doc
+
+
+def test_short_with_no_numbers_anywhere_is_skipped(root):
+    result = export(_api(root, Recorded(public=False)), root, now=NOW)
+    assert result.written == ["AAAAAAAAAA3"]
+    assert result.skipped["005-kobyli-lehshe"] == "YouTube has no numbers for it yet"
+
+
+def test_drawn_reel_carries_its_plan_id(root):
+    out = root / "out" / "005-kobyli-lehshe"
+    (out / "plan-de.json").write_text(
+        json.dumps({"contract": "shotplan/v1.3", "id": PLAN, "style": "hivewood"}),
+        encoding="utf-8",
+    )
+    export(_api(root, Recorded()), root, now=NOW)
+    assert _read(root, "AAAAAAAAAA5")["plan_id"] == PLAN
+    assert _read(root, "AAAAAAAAAA3")["plan_id"] is None
+
+
+def test_broken_plan_file_is_no_plan(root):
+    (root / "out" / "005-kobyli-lehshe" / "plan-de.json").write_text("{", encoding="utf-8")
+    export(_api(root, Recorded()), root, now=NOW)
+    assert _read(root, "AAAAAAAAAA5")["plan_id"] is None
 
 
 def test_no_line_text_and_no_token_in_files(root):
@@ -162,11 +200,19 @@ def test_rerun_rewrites_the_same_files(root):
     assert _read(root, "AAAAAAAAAA3")["period"]["end"] == "2026-12-04"
 
 
-def test_api_failure_raises_without_body_or_token(root):
+@pytest.mark.parametrize("status", [401, 403])
+def test_refused_query_stops_the_export_without_body_or_token(root, status):
     with pytest.raises(StatsError) as error:
-        export(_api(root, Recorded(fail_analytics=True)), root, now=NOW)
-    assert "HTTP 403" in str(error.value)
+        export(_api(root, Recorded(fail_analytics=status)), root, now=NOW)
+    assert f"refused (HTTP {status})" in str(error.value)
+    assert CHANNEL_ID in str(error.value)
     assert "secret" not in str(error.value)
+    assert not list((root / "stats").glob("*.json"))
+
+
+def test_other_api_failure_raises(root):
+    with pytest.raises(StatsError, match="HTTP 500"):
+        export(_api(root, Recorded(fail_analytics=500)), root, now=NOW)
 
 
 def test_nothing_built_makes_no_calls(tmp_path):
