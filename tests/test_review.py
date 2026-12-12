@@ -328,3 +328,29 @@ def test_a_broken_growth_file_leaves_the_script_as_it_was(sent):
     reply = review.edit("таблиці хай брешуть", EDITED)
     assert brain.tasks == []
     assert "growth.yaml" in reply
+
+
+# --- the drawn look (T55) -----------------------------------------------------------------
+
+
+def test_drawn_an_older_script_keeps_its_scenes(sent):
+    (sent / "characters/style.yaml").write_text("style: drawn\n", encoding="utf-8")
+    review, brain, _, out = make_review(sent, edit_answer())
+    assert review.edit("Правка.", EDITED) == ""
+    assert "Look: drawn" in brain.tasks[0]
+    assert len(brain.tasks) == 1 and len(out) == 1
+
+
+def test_drawn_a_script_with_no_scene_keeps_naming_none(root):
+    from test_script import drawn, unnamed
+
+    drawn(root)
+    scripts, *_ = make(root, answer(text=unnamed(episode_yaml())))
+    scripts.tick(NIGHT)
+    scripts.tick(MORNING)
+    review, brain, *_ = make_review(root, edit_answer(), edit_answer(unnamed(edited_yaml())))
+    assert review.edit("Правка.", EDITED) == ""
+    assert len(brain.tasks) == 2
+    assert "the drawn look names no scene" in brain.tasks[1]
+    text = (root / f"episodes/{EPISODE}/episode.yaml").read_text(encoding="utf-8")
+    assert UA_NEW in text and "scene:" not in text.split("lines:")[1]

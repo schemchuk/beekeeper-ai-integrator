@@ -235,3 +235,47 @@ def test_an_undrawn_scene_is_a_problem(root):
     scripts, brain, *_ = make(root, answer(text=barn), answer())
     scripts.tick(NIGHT)
     assert "scene 'barn' is not drawn" in brain.tasks[1]
+
+
+# --- the drawn look (T55) -----------------------------------------------------------------
+
+
+def unnamed(text):
+    """The script with no scene in any shot: as written for the drawn look."""
+    return text.replace("{scene: hut, ", "{").replace("{scene: den, ", "{")
+
+
+def drawn(root):
+    (root / "characters/style.yaml").write_text("style: drawn\n", encoding="utf-8")
+    return root
+
+
+def test_the_classic_look_is_named_in_the_task(root):
+    scripts, brain, *_ = make(root, answer())
+    scripts.tick(NIGHT)
+    assert "Look: classic" in brain.tasks[0]
+
+
+def test_the_drawn_look_takes_a_script_that_names_no_scene(root):
+    text = unnamed(episode_yaml())
+    assert "scene:" not in text.split("lines:")[1]
+    scripts, brain, *_ = make(drawn(root), answer(text=text))
+    scripts.tick(NIGHT)
+    assert "Look: drawn" in brain.tasks[0]
+    assert (root / "episodes/004-vovchyi-dub/episode.yaml").read_text(encoding="utf-8") == text
+
+
+def test_the_drawn_look_sends_a_named_scene_back(root):
+    scripts, brain, *_ = make(drawn(root), answer(), answer(text=unnamed(episode_yaml())))
+    scripts.tick(NIGHT)
+    assert len(brain.tasks) == 2
+    assert "the drawn look names no scene" in brain.tasks[1]
+    assert (root / "episodes/004-vovchyi-dub/episode.yaml").is_file()
+
+
+def test_a_broken_style_file_is_an_alert_not_a_script(root):
+    (root / "characters/style.yaml").write_text("style: comic\n", encoding="utf-8")
+    scripts, brain, _, _, alerts = make(root, answer())
+    scripts.tick(NIGHT)
+    assert brain.tasks == []
+    assert alerts and "comic" in alerts[0]

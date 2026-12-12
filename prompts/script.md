@@ -15,7 +15,8 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
   file; they may shape the lines, not be pasted whole.
 - The folk library: the block "Folk library from his brain" given with this prompt
   (sayings, jokes, folk words with ids; §2a says how to use it).
-- The two latest `episodes/*/episode.yaml`: copy their structure and their level of detail.
+- The two latest `episodes/*/episode.yaml`: copy their structure and their level of detail
+  (in the drawn look without their scene names, see §2).
 - `characters/cast.yaml`: the only valid `who` values.
 
 ## 2. The episode
@@ -31,10 +32,19 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
 - German is adapted, not translated: the joke must work for a German. German names:
   Philipp is still `pylyp`, Isegrim for Сірий, Pieks for Колючка, Bsinka for Бзинька,
   Medunko stays Medunko.
-- Scenes: only `hut` (Pylyp's hut) and `den` (the bear's den) are drawn. Cameras that the
-  renderer knows: `medium`, `close-up`, `push-in`, `monitor` (laptop screen), `phone`
-  (phone close-up), `over-the-shoulder` (code on screen). `sfx`: only `keyboard` or
-  `phone-buzz`.
+- Where it happens: the task names the look (`Look: drawn` or `Look: classic`).
+  - `drawn` (today's look): do not name scenes. No shot has a `scene` key; the studio's
+    director picks the place of every shot from drawn locations (the apiary with its
+    monitors, the queen-rearing lab, the wintering cellar, the beekeeper's workshop, the
+    veranda by the house, the fair, Pylyp's hut, the bear's den). Say what happens and where
+    it can happen in each shot's `action` ("at the hives in the snow, checks the tablet").
+    The top `scenes` block has one key, `where`: one or two sentences on where and when the
+    episode happens (season, weather, the mood of the place), as atmosphere.
+  - `classic`: only `hut` (Pylyp's hut) and `den` (the bear's den) are drawn; every shot
+    names one of them in `scene`, and `scenes` describes both.
+- Cameras that the renderer knows: `medium`, `close-up`, `push-in`, `monitor` (laptop
+  screen), `phone` (phone close-up), `over-the-shoulder` (code on screen). `sfx`: only
+  `keyboard` or `phone-buzz`.
 - `cover`: 1-3 characters and a monitor text with the recognisable IT pain (max 80
   characters per language, a line break allowed).
 - `post`: `hook` (a pain or a question, max 150 characters, never "Zeichentrick" or

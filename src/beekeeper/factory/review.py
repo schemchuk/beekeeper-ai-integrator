@@ -23,7 +23,7 @@ from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from beekeeper import growth
+from beekeeper import growth, style
 from beekeeper.episode import Episode, load_cast, load_episode
 
 from .brain import Brain, BrainAuthError, BrainError, Job
@@ -38,6 +38,7 @@ from .script import (
     TRIES,
     Flavour,
     flavour_check,
+    look_note,
     message,
     problems,
     script_lines,
@@ -66,6 +67,7 @@ NOT_EDITED = (
     "скажи інакше або «погоджую»."
 )
 NO_LEVERS = "Правку не вніс: growth.yaml зламаний ({problem}). Сценарій лишився як був."
+NO_STYLE = "Правку не вніс: {problem}. Сценарій лишився як був."
 DE_MARKED = "Змінені німецькі слова позначив *зірочками*."
 DE_SAME = "Німецький текст не змінився."
 
@@ -248,12 +250,19 @@ class Review:
             levers = growth.load(self.root)
         except growth.GrowthError as e:
             return NO_LEVERS.format(problem=e.problems[0])
+        try:
+            look = style.load(self.root)
+        except style.StyleError as e:
+            return NO_STYLE.format(problem=str(e))
+        # A script that names no scene keeps naming none; an older one keeps its scenes (T55).
+        scenes = look.name != "drawn" or any(line.shot.get("scene") for line in old.lines)
+        note = "\n".join(p for p in (look_note(look), levers.script_note()) if p)
         last: tuple[str, list[str]] | None = None
         found: list[str] = []
         answer: dict | None = None
         for attempt in range(1, TRIES + 1):
             try:
-                task = self.task(slot, words, current, last, levers.script_note())
+                task = self.task(slot, words, current, last, note)
                 answer = self.brain.ask(JOB, task)
             except BrainAuthError:
                 raise
@@ -263,7 +272,9 @@ class Review:
                 continue
             text = answer["yaml"]
             path.write_text(text.rstrip() + "\n", encoding="utf-8")
-            found = problems(path, number, slug, slot.release, cast, self.flavour, levers)
+            found = problems(
+                path, number, slug, slot.release, cast, self.flavour, levers, scenes=scenes
+            )
             if not found:
                 break
             log.warning("edit try %s: %s problem(s)", attempt, len(found))

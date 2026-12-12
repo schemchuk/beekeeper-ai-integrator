@@ -26,7 +26,7 @@ from collections.abc import Callable
 from datetime import datetime
 from pathlib import Path
 
-from beekeeper import growth
+from beekeeper import growth, style
 from beekeeper.episode import Episode, EpisodeError, load_cast, load_episode
 from beekeeper.post import post_text
 from beekeeper.sfx import LIBRARY
@@ -99,6 +99,11 @@ def next_number(root: Path, slots: Slots) -> str:
 Flavour = Callable[[Episode], list[str]]
 
 
+def look_note(look: style.Style) -> str:
+    """The look the script is written for, as the prompts (`script.md`, `edit.md`) read it."""
+    return f"Look: {look.name}"
+
+
 def flavour_check(root: Path, require: bool) -> Flavour:
     """The flavour rules (brain T17) with the brain's folk library on this machine."""
 
@@ -117,9 +122,13 @@ def problems(
     cast: set[str],
     flavour: Flavour | None = None,
     levers: growth.Growth | None = None,
+    scenes: bool = True,
 ) -> list[str]:
     """What `beekeeper validate` says, plus what the factory, the renderer, `flavour` and the
-    growth levers (`growth.yaml`: length aim, hashtag count) need."""
+    growth levers (`growth.yaml`: length aim, hashtag count) need.
+
+    `scenes=False` is a script for the drawn look (T55): no shot names a scene, the director
+    picks the place (F8.4); a named scene is still one of the classic rooms."""
     try:
         episode = load_episode(path, cast)
     except EpisodeError as e:
@@ -145,7 +154,12 @@ def problems(
         found += levers.episode_problems(episode.extra.get("target_length"), tags)
     for n, line in enumerate(episode.lines, 1):
         scene = line.shot.get("scene")
-        if scene and scene not in SCENES:
+        if scene and not scenes:
+            found.append(
+                f"lines[{n}]: the drawn look names no scene (the director picks the place); "
+                "drop `scene` and say where it happens in `action`"
+            )
+        elif scene and scene not in SCENES:
             found.append(f"lines[{n}]: scene {scene!r} is not drawn; use {sorted(SCENES)}")
         if line.sfx and line.sfx not in LIBRARY:
             found.append(f"lines[{n}]: unknown sfx {line.sfx!r}; known: {sorted(LIBRARY)}")
@@ -330,11 +344,16 @@ class Scripts:
             levers = growth.load(self.root)
         except growth.GrowthError as e:
             raise ScriptError(e.problems[0]) from None
+        try:
+            look = style.load(self.root)
+        except style.StyleError as e:
+            raise ScriptError(str(e)) from None
         last: tuple[str, list[str]] | None = None
         found: list[str] = []
         for attempt in range(1, TRIES + 1):
             try:
-                task = self.task(number, idea, release, last, levers.script_note())
+                note = "\n".join(p for p in (look_note(look), levers.script_note()) if p)
+                task = self.task(number, idea, release, last, note)
                 answer = self.brain.ask(JOB, task)
             except BrainAuthError:
                 raise
@@ -356,7 +375,14 @@ class Scripts:
             target.mkdir(parents=True)
             (target / "episode.yaml").write_text(text.rstrip() + "\n", encoding="utf-8")
             found = problems(
-                target / "episode.yaml", number, slug, release, cast, self.flavour, levers
+                target / "episode.yaml",
+                number,
+                slug,
+                release,
+                cast,
+                self.flavour,
+                levers,
+                scenes=look.name != "drawn",
             )
             if not found:
                 return folder, answer["commit"].strip()

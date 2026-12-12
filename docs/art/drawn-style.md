@@ -114,5 +114,8 @@ and adds both to the episode's copy of the catalogue, `out/<episode>/places-<lan
 factory's builds follow it; no file means `classic`; a value other than these two stops the
 build by name. `classic` builds exactly today's reel. `beekeeper build --style drawn` makes a
 pilot build over the file; with no drawn art it fails and names each missing file (the rig, a
-hero not drawn yet, the catalogue). The file stays `classic` until he accepts a drawn pilot
-reel (T54); then T55 switches it, and going back is one word in that file.
+hero not drawn yet, the catalogue). Since T55 (his "так" to the pilot
+reel 008, 2026-12-12) the file says `drawn`. Scripts are written without scene names (the
+director picks the place, F8.4); an edit keeps an older script's scenes. Rollback is one word
+in that file: `classic` builds a script with no scene in Pylyp's hut (`timing.CLASSIC_ROOM`),
+an older script in its own scenes; tried once on 008 (T55).
