@@ -6,7 +6,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from beekeeper import __version__, growth
+from beekeeper import __version__, growth, style
 from beekeeper.episode import EpisodeError, load_cast, load_episode
 
 DEFAULT_CAST = Path("characters/cast.yaml")
@@ -63,6 +63,11 @@ def build_parser() -> argparse.ArgumentParser:
     build = sub.add_parser("build", help="voices -> timing -> render -> post -> check")
     _episode_args(build)
     build.add_argument("--force", action="store_true", help="render even if nothing changed")
+    build.add_argument(
+        "--style",
+        choices=["classic", "drawn"],
+        help="build in this look over characters/style.yaml (a drawn pilot, T44)",
+    )
     handoff = sub.add_parser(
         "handoff", help="give the DE reel to postpilot: release reel/<episode> (contract v2)"
     )
@@ -75,7 +80,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="ISO 8601 with offset, e.g. 2026-12-01T08:00:00+01:00 (Berlin), or now",
     )
     sub.add_parser("factory", help="run the factory bot (systemd user service, docs/factory.md)")
-    sub.add_parser("stats", help="write stats/<video>.json (stats/v1) for the producer (T38)")
+    sub.add_parser("stats", help="write stats/<video>.json (stats/v1.2) for the producer")
     repack = sub.add_parser(
         "repack", help="ask for a new YouTube title and description of a released Short (T41)"
     )
@@ -212,8 +217,20 @@ def cmd_check(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> 
 
 
 def cmd_build(
-    episode: Path, cast: Path, langs: list[str] | None, out: Path, force: bool = False
+    episode: Path,
+    cast: Path,
+    langs: list[str] | None,
+    out: Path,
+    force: bool = False,
+    style_flag: str | None = None,
 ) -> int:
+    try:
+        look = style.pick(Path.cwd(), style_flag)
+    except style.StyleError as e:
+        print(str(e), file=sys.stderr)
+        return 1
+    if look.name == "drawn":
+        return cmd_build_drawn(episode, cast, look)
     steps = (
         lambda: cmd_voices(episode, cast, langs, out),
         lambda: cmd_timing(episode, cast, langs, out),
@@ -226,6 +243,28 @@ def cmd_build(
         if status != 0:
             return status
     return 0
+
+
+def cmd_build_drawn(episode: Path, cast: Path, look: style.Style) -> int:
+    try:
+        ep = load_episode(episode, load_cast(cast))
+    except EpisodeError as e:
+        print("\n".join(e.problems), file=sys.stderr)
+        return 1
+    heroes = sorted({line.who for line in ep.lines if line.who})
+    missing = style.missing_drawn_art(Path.cwd(), heroes)
+    if missing:
+        print(
+            f"beekeeper build: style drawn ({look.source}) has no drawn art yet:",
+            file=sys.stderr,
+        )
+        print("\n".join(f"  {m}" for m in missing), file=sys.stderr)
+        return 1
+    print(
+        "beekeeper build: the drawn build (director and assembly) comes with T51-T53",
+        file=sys.stderr,
+    )
+    return 1
 
 
 def cmd_voices(episode: Path, cast: Path, langs: list[str] | None, out: Path) -> int:
@@ -434,7 +473,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.command == "post":
         return cmd_post(args.episode, args.cast, args.lang, args.out)
     if args.command == "build":
-        return cmd_build(args.episode, args.cast, args.lang, args.out, args.force)
+        return cmd_build(args.episode, args.cast, args.lang, args.out, args.force, args.style)
     if args.command == "handoff":
         return cmd_handoff(args.episode, args.cast, args.out, args.release_at)
     if args.command == "stats":
