@@ -53,6 +53,7 @@ Every SVG has groups `eyes-open/eyes-closed`, `mouth-closed/-open/-wide`, `brows
   clean-shaven, light brows, calm stern look; grey sweater with a dark knitted front panel
   over a light collared shirt; straw hat with a red-black band, translucent cyan veil, pink
   cyber monocle.
+  Drawn style (T45, from his photo of 2026-12-12): the same marks, plus a long grey moustache.
 - Бзинька: round honey bee with a pink visor, cyan LED antennae, headset mic (the reviewer).
 - Медунко: big brown bear, winter nightcap with pompom, cyan scarf, paw raised for "Добрий день".
 - Сірий: lean old wolf, postman cap with an envelope badge, mailbag with a letter, notched ear,
