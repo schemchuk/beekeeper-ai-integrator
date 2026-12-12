@@ -16,3 +16,4 @@ One file per decision. Status: PROPOSED until Volodymyr accepts it, then ACCEPTE
 | [010](010-voice-notes-whisper.md) | Voice notes transcribed locally with whisper | ACCEPTED |
 | [011](011-handoff-release-contract-v2.md) | Handoff by postpilot release contract v2 | ACCEPTED |
 | [012](012-flavoured-lines.md) | Flavoured lines: his words and the folk library (brain T17) | ACCEPTED |
+| [013](013-hivewood-look.md) | The Hivewood look: drawn art, director, assembly | ACCEPTED |

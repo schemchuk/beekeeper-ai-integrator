@@ -87,6 +87,22 @@ Each project does its own job. postpilot publishes under R1-R4, which it has shi
 - F5.3 Failure: retry, then a Telegram alert to him in plain words. Never a second release of
   the same episode after publishing started.
 
+### F8. The Hivewood look (interview round 5; ACCEPTED, Volodymyr, 2026-12-12)
+- F8.1 The reels look like Hivewood's: drawn full-body heroes with walk cycles and views,
+  drawn layered 9:16 locations, shots planned by the studio's director, rendered by assembly.
+  World, heroes, voices, words, both languages, captions and the cover rule stay.
+- F8.2 Heroes redrawn by AI in Hivewood's manner (`hivewood/docs/art/drawn-style.md`): Pylyp,
+  Бзинька, Медунко, Сірий, Колючка. Pylyp combines today's marks (veiled hat, cyber monocle)
+  with a photo he gives when that task starts; the photo is a reference only, never in the repo.
+- F8.3 Locations, one picture each, no times of day: пасіка (modern, Паливода hives),
+  лабораторія матковивідника (instrumental insemination, incubators), зимівник (cellar,
+  ventilation, climate control, wintering hives; winter scripts), пасічна майстерня (machines,
+  new boxes, frames), веранда біля хати (view of the apiary), ярмарок. Every location shows
+  monitors and computers: Pylyp is a beekeeper-automator and inventor.
+- F8.4 The director picks each shot's location from the script; the episode no longer names it.
+- F8.5 As in Hivewood: releases stay in today's look until he accepts a pilot reel; then a
+  switch with a rollback. A failed render never stops a release (today's render is the fallback).
+
 ### F7. The temp folder
 - F7.1 `~/Desktop/temp/` receives the scripts for approval (F3.2). If the folder is missing,
   the factory creates it before every write.
