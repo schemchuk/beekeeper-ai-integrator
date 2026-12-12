@@ -60,7 +60,10 @@ reads it before T45 starts.
   honeycomb-cross badge (never a red cross).
 - **Faces** neutral, glad, surprised, angry; the three mouth shapes as classic.
 - **Pylyp from his photo** (T45): asked when T45 starts, used as a reference only, kept outside
-  git (never in the repo, never in a commit).
+  git (never in the repo, never in a commit). Drawn in code by `tools/drawn_heroes.py` (as the
+  scenes: flat shapes, the files tested against the tool); `--sheet` writes
+  `art/drawn/sheets/<id>.png` with every view and movement. From the photo of 2026-12-12 he
+  has a long grey moustache; the photo lives in `~/.local/share/beekeeper/reference/`.
 
 ## Locations
 

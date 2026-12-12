@@ -1,0 +1,463 @@
+# ruff: noqa: E501
+"""The drawn heroes (spec F8, ADR 013, docs/art/drawn-style.md; T45 Пилип, T46-T47 the others).
+
+    uv run --with cairosvg python tools/drawn_heroes.py           # characters/drawn/<id>[-side|-back].svg
+    uv run --with cairosvg python tools/drawn_heroes.py --sheet   # also art/drawn/sheets/<id>.png
+
+Drawn in code as flat vector shapes in Hivewood's manner (its `tools/drawn_humans.py`): the
+canvas 300 x 400 with the feet on y = 398, the part ids back to front (leg-back, arm-back,
+body, head, leg-front, arm-front), the legs cut at the knee into `shin-back` / `shin-front`
+so a movement bends them (sit), one warm brown outline of 3 units, flat fills with one shade
+tone. Pylyp keeps the marks of his classic SVG (straw hat with the red-black band, the cyan
+veil, the pink cyber monocle, the grey sweater with the knitted front); his face is drawn from
+his photo, which stays outside git (~/.local/share/beekeeper/reference/). The joints here are
+the ones in `characters/drawn/rig.drawn.yaml`; a test holds the two together. No randomness.
+"""
+
+from __future__ import annotations
+
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+HEROES = ROOT / "characters/drawn"
+SHEETS = ROOT / "art/drawn/sheets"
+LINE = "#3a2a1e"
+ST = f'stroke="{LINE}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"'
+SKIN, SKIN_SHADE = "#e8b88a", "#c98e63"
+CYAN, PINK = "#3fd0e0", "#e86aa6"
+
+# Pylyp's own colours, from characters/pylyp.svg; the moustache from his photo.
+SWEATER, SWEATER_SHADE = "#8f939c", "#7f838c"
+KNIT, KNIT_SHADE = "#4b4d55", "#5d6069"
+COLLAR, COLLAR_SHADE = "#c7d0dc", "#aeb8c6"
+TROUSERS, TROUSERS_SHADE = "#2d3142", "#23263a"
+SHOE, SHOE_SHADE = "#4a3c34", "#33291f"
+STRAW, STRAW_SHADE = "#e5d19a", "#cfb878"
+BAND_RED, BAND_BLACK = "#c8202e", "#1a1a1e"
+GREY, GREY_SHADE = "#d7d8d3", "#a9aaa5"  # his hair and moustache
+COLOURS = {
+    "sweater": SWEATER,
+    "knit": KNIT,
+    "collar": COLLAR,
+    "trousers": TROUSERS,
+    "shoes": SHOE,
+    "straw": STRAW,
+    "band": [BAND_RED, BAND_BLACK],
+    "veil": CYAN,
+    "monocle": PINK,
+    "hair": GREY,
+}
+
+# Pylyp's skeleton, front view (canvas units): about 340 tall from the feet to the hat.
+NECK = (150, 160)
+SY, SW = 190, 40  # shoulder height, half distance of the shoulders
+HY, HX = 282, 18  # hip height, half distance of the hips
+KNEE, YA = 332, 372  # knee height, where the trousers end
+ARM = 74
+HEAD = (150, 116, 40, 44)  # centre x, y, radius x, y of the face
+HAT_TOP = 56
+SIDE_X = (159, 147)  # hip x of the front and the back leg in the side view
+SIDE_SH = 150  # shoulder x in the side view
+
+
+def f(n: float) -> str:
+    return f"{n:g}"
+
+
+def joints(view: str) -> dict:
+    """The rig points of a view: `neck`, the shoulders `front` / `back`, each leg's hip and knee."""
+    side = view == "side"
+    fx, bx = (SIDE_SH, SIDE_SH) if side else (150 + SW, 150 - SW)
+    lf, lb = SIDE_X if side else (150 + HX, 150 - HX)
+    return {
+        "neck": list(NECK),
+        "front": [fx, SY],
+        "back": [bx, SY],
+        "legs": {
+            "leg-front": {"hip": [lf, HY], "knee": [lf, KNEE]},
+            "leg-back": {"hip": [lb, HY], "knee": [lb, KNEE]},
+        },
+    }
+
+
+# ---- limbs, as Hivewood's walkers --------------------------------------------------------------
+
+
+def shoe(x: float, toe: int) -> str:
+    """A low shoe under a leg centred on x; `toe` is +1 (toe right), -1 (left), 0 (from behind)."""
+    half, top = 12, YA - 20
+    if toe == 0:
+        path = (
+            f"M{f(x - half)} {f(top)} L{f(x + half)} {f(top)} L{f(x + half + 3)} 392 "
+            f"Q{f(x + half + 3)} 398 {f(x + half - 4)} 398 L{f(x - half + 4)} 398 "
+            f"Q{f(x - half - 3)} 398 {f(x - half - 3)} 392 Z"
+        )
+    else:
+        o = lambda dx: x + toe * dx  # noqa: E731
+        path = (
+            f"M{f(o(-half))} {f(top)} L{f(o(half))} {f(top)} L{f(o(half))} {f(YA)} "
+            f"L{f(o(half + 14))} {f(YA + 9)} Q{f(o(half + 18))} 398 {f(o(half + 10))} 398 "
+            f"L{f(o(-half - 2))} 398 Q{f(o(-half - 5))} 396 {f(o(-half - 3))} 388 L{f(o(-half - 1))} {f(YA)} Z"
+        )
+    return f'<path d="{path}" fill="{SHOE}"/><path d="M{f(x - half)} {f(top + 5)} L{f(x + half)} {f(top + 5)}" fill="none" stroke="{SHOE_SHADE}" stroke-width="1.5"/>'
+
+
+def leg(x: float, toe: int, side: bool, cloth: str = TROUSERS) -> str:
+    top = HY + 6  # under the sweater's hem, so the hem stays in front of both legs
+    wt, wb = (24, 22) if side else (32, 26)
+    return (
+        f'<path d="M{f(x - wt / 2)} {f(top + 7)} Q{f(x - wt / 2)} {f(top)} {f(x - wt / 2 + 8)} {f(top)} '
+        f"L{f(x + wt / 2 - 8)} {f(top)} Q{f(x + wt / 2)} {f(top)} {f(x + wt / 2)} {f(top + 7)} "
+        f'L{f(x + wb / 2)} {f(YA)} L{f(x - wb / 2)} {f(YA)} Z" fill="{cloth}"/>'
+        f'<path d="M{f(x + wt / 6)} {f(top + 2)} L{f(x + wb / 6)} {f(YA)}" fill="none" stroke="{TROUSERS_SHADE}" stroke-width="1.5"/>'
+        + shoe(x, toe)
+    )
+
+
+def arm(which: str, view: str, sleeve: str, hand: str) -> str:
+    """`which` is 'front' (the viewer's right) or 'back'. Side view: a straight hanging arm."""
+    j = joints(view)
+    sx, sy = j[which]
+    ln, p = ARM, 4
+    if view == "side":
+        sx += 0 if which == "front" else 2
+        path = (
+            f"M{f(sx - 12)} {f(sy - 10)} Q{f(sx - 22 - p)} {f(sy + 4)} {f(sx - 20 - p)} {f(sy + 30)} "
+            f"L{f(sx - 18)} {f(sy + ln)} L{f(sx + 4)} {f(sy + ln)} L{f(sx + 6 + p)} {f(sy + 32)} "
+            f"Q{f(sx + 10 + p)} {f(sy + 6)} {f(sx + 6)} {f(sy - 10)} Z"
+        )
+        cuff = f'<rect x="{f(sx - 19)}" y="{f(sy + ln - 6)}" width="24" height="9" rx="3" fill="{SWEATER_SHADE}" stroke-width="1.5"/>'
+        hp = (
+            f'<path d="M{f(sx - 18)} {f(sy + ln + 3)} L{f(sx + 4)} {f(sy + ln + 3)} Q{f(sx + 10)} {f(sy + ln + 17)} '
+            f'{f(sx)} {f(sy + ln + 25)} Q{f(sx - 14)} {f(sy + ln + 27)} {f(sx - 18)} {f(sy + ln + 13)} Z" fill="{hand}"/>'
+        )
+        return f'<path d="{path}" fill="{sleeve}"/>{cuff}{hp}'
+    o = 1 if which == "front" else -1
+    path = (
+        f"M{f(sx - 8 * o)} {f(sy - 10)} Q{f(sx + (14 + p) * o)} {f(sy - 12)} {f(sx + (19 + p) * o)} {f(sy + 16)} "
+        f"L{f(sx + (21 + p) * o)} {f(sy + ln)} L{f(sx + 3 * o)} {f(sy + ln + 2)} L{f(sx - 2 * o)} {f(sy + 34)} "
+        f"Q{f(sx - 6 * o)} {f(sy + 12)} {f(sx - 16 * o)} {f(sy + 2)} Z"
+    )
+    x1, x2 = sorted((sx + o, sx + (22 + p) * o))
+    cuff = f'<rect x="{f(x1)}" y="{f(sy + ln - 5)}" width="{f(x2 - x1)}" height="9" rx="3" fill="{SWEATER_SHADE}" stroke-width="1.5"/>'
+    hp = (
+        f'<path d="M{f(sx + o)} {f(sy + ln + 4)} L{f(sx + (21 + p) * o)} {f(sy + ln + 5)} '
+        f"Q{f(sx + (26 + p) * o)} {f(sy + ln + 20)} {f(sx + (16 + p) * o)} {f(sy + ln + 26)} "
+        f'Q{f(sx + 6 * o)} {f(sy + ln + 28)} {f(sx + o)} {f(sy + ln + 18)} Z" fill="{hand}"/>'
+    )
+    return f'<path d="{path}" fill="{sleeve}"/>{cuff}{hp}'
+
+
+def group(gid: str, content: str) -> str:
+    return f'<g id="{gid}" {ST}>\n  {content}\n</g>\n'
+
+
+# ---- the face ---------------------------------------------------------------------------------
+
+
+def eyes(cx: float, y: float, gap: float) -> str:
+    lx, rx = cx - gap, cx + gap
+    open_ = "".join(
+        f'<ellipse cx="{f(x)}" cy="{f(y)}" rx="7" ry="6" fill="#fff"/><circle cx="{f(x + 1)}" cy="{f(y + 1)}" r="3.4" fill="{LINE}" stroke="none"/>'
+        for x in (lx, rx)
+    )
+    closed = "".join(f'<path d="M{f(x - 7)} {f(y + 1)} Q{f(x)} {f(y + 7)} {f(x + 7)} {f(y + 1)}"/>' for x in (lx, rx))
+    return f'<g id="eyes-open">{open_}</g>\n  <g id="eyes-closed" style="display:none" fill="none" stroke-width="3">{closed}</g>'
+
+
+def mouths(cx: float, y: float, w: float = 10) -> str:
+    """The three mouth shapes; `w` is half the width (narrower in profile)."""
+    return (
+        f'<g id="mouth-closed"><path d="M{f(cx - w)} {f(y)} Q{f(cx)} {f(y + 4)} {f(cx + w)} {f(y)}" fill="none" stroke-width="3"/></g>\n  '
+        f'<g id="mouth-open" style="display:none"><ellipse cx="{f(cx)}" cy="{f(y + 2)}" rx="{f(w - 1)}" ry="6" fill="#6b1f1f"/></g>\n  '
+        f'<g id="mouth-wide" style="display:none"><path d="M{f(cx - w - 3)} {f(y - 2)} Q{f(cx)} {f(y + 1)} {f(cx + w + 3)} {f(y - 2)} '
+        f'Q{f(cx + w + 1)} {f(y + 18)} {f(cx)} {f(y + 18)} Q{f(cx - w - 1)} {f(y + 18)} {f(cx - w - 3)} {f(y - 2)} Z" fill="#6b1f1f"/>'
+        f'<path d="M{f(cx - w + 3)} {f(y + 12)} Q{f(cx)} {f(y + 8)} {f(cx + w - 3)} {f(y + 12)} Q{f(cx)} {f(y + 17)} {f(cx - w + 3)} {f(y + 12)} Z" fill="#e06666" stroke="none"/></g>'
+    )
+
+
+def monocle(x: float, y: float, r: float = 12) -> str:
+    """The pink cyber monocle over one eye, its antenna up and out."""
+    return (
+        f'<circle cx="{f(x)}" cy="{f(y)}" r="{f(r)}" fill="{PINK}" fill-opacity=".15" stroke="{PINK}" stroke-width="3"/>'
+        f'<path d="M{f(x + r * 0.7)} {f(y - r * 0.7)} L{f(x + r + 11)} {f(y - r - 12)}" fill="none" stroke="{PINK}" stroke-width="2"/>'
+        f'<circle cx="{f(x + r + 12)}" cy="{f(y - r - 14)}" r="3" fill="{PINK}" stroke-width="1.5"/>'
+    )
+
+
+def hat(cx: float = 150) -> tuple[str, str]:
+    """The straw hat with the red-black band: (behind the face: the brim's far half, in front)."""
+    brim = f'<ellipse cx="{f(cx)}" cy="86" rx="70" ry="13" fill="{STRAW}"/>'
+    crown = (
+        f'<path d="M{f(cx - 38)} 86 Q{f(cx - 40)} {HAT_TOP + 2} {f(cx)} {HAT_TOP} Q{f(cx + 40)} {HAT_TOP + 2} {f(cx + 38)} 86 Q{f(cx)} 94 {f(cx - 38)} 86 Z" fill="{STRAW}"/>'
+        f'<path d="M{f(cx - 39)} 72 Q{f(cx)} 78 {f(cx + 39)} 72 L{f(cx + 38)} 78 Q{f(cx)} 84 {f(cx - 38)} 78 Z" fill="{BAND_RED}" stroke-width="1.5"/>'
+        f'<path d="M{f(cx - 38)} 78 Q{f(cx)} 84 {f(cx + 38)} 78 L{f(cx + 38)} 84 Q{f(cx)} 90 {f(cx - 38)} 84 Z" fill="{BAND_BLACK}" stroke-width="1.5"/>'
+        f'<path d="M{f(cx - 60)} 92 Q{f(cx)} 104 {f(cx + 60)} 92 M{f(cx - 20)} 62 L{f(cx - 18)} 70 M{f(cx + 20)} 62 L{f(cx + 18)} 70" fill="none" stroke="{STRAW_SHADE}" stroke-width="1.5"/>'
+    )
+    return brim, crown
+
+
+def veil(left: float = 82, right: float = 218) -> str:
+    """The translucent cyan veil from the brim to the shoulders, a fine mesh in it."""
+    mesh = " ".join(f"M{f(x)} 96 L{f(x + (2 if x < 150 else -2))} 178" for x in range(int(left) + 18, int(right) - 10, 24))
+    return (
+        f'<path d="M{f(left)} 90 L{f(left + 8)} 172 Q150 188 {f(right - 8)} 172 L{f(right)} 90" fill="{CYAN}" fill-opacity=".1" stroke="{CYAN}" stroke-opacity=".8" stroke-width="1.5"/>'
+        f'<path d="{mesh} M{f(left + 3)} 120 Q150 128 {f(right - 3)} 120 M{f(left + 6)} 150 Q150 160 {f(right - 6)} 150" fill="none" stroke="{CYAN}" stroke-opacity=".3" stroke-width="1"/>'
+    )
+
+
+def head_front() -> str:
+    cx, cy, rx, ry = HEAD
+    brim, crown = hat()
+    return (
+        brim
+        + "".join(f'<ellipse cx="{f(x)}" cy="{f(cy + 6)}" rx="8" ry="12" fill="{SKIN}"/>' for x in (cx - rx - 1, cx + rx + 1))
+        + f'<path d="M{f(cx - rx)} {f(cy)} Q{f(cx - rx)} 76 150 74 Q{f(cx + rx)} 76 {f(cx + rx)} {f(cy)} '
+        f'Q{f(cx + rx + 2)} {f(cy + ry - 4)} 150 {f(cy + ry)} Q{f(cx - rx - 2)} {f(cy + ry - 4)} {f(cx - rx)} {f(cy)} Z" fill="{SKIN}"/>'
+        # short grey hair at the temples under the hat
+        + f'<path d="M{f(cx - rx)} 90 Q{f(cx - rx - 4)} 108 {f(cx - rx + 2)} 122 L{f(cx - rx + 8)} 118 Q{f(cx - rx + 5)} 104 {f(cx - rx + 9)} 90 Z" fill="{GREY}"/>'
+        f'<path d="M{f(cx + rx)} 90 Q{f(cx + rx + 4)} 108 {f(cx + rx - 2)} 122 L{f(cx + rx - 8)} 118 Q{f(cx + rx - 5)} 104 {f(cx + rx - 9)} 90 Z" fill="{GREY}"/>'
+        + f'<path d="M123 101 Q134 94 145 100 M155 100 Q166 94 177 101" fill="none" stroke="{GREY_SHADE}" stroke-width="5"/>'
+        + eyes(150, 112, 15)
+        + f'<path d="M150 112 Q160 127 153 132 Q146 133 142 128" fill="{SKIN_SHADE}" stroke-width="1.5"/>'
+        + mouths(150, 148)
+        # the long grey moustache from his photo, the ends hanging past the corners of the mouth
+        + f'<path d="M150 133 Q134 128 121 136 Q111 148 114 164 Q120 152 128 149 Q140 145 150 140 Q160 145 172 149 Q180 152 186 164 Q189 148 179 136 Q166 128 150 133 Z" fill="{GREY}"/>'
+        f'<path d="M126 141 Q138 137 148 136 M152 136 Q162 137 174 141" fill="none" stroke="{GREY_SHADE}" stroke-width="1.5"/>'
+        + monocle(165, 112)
+        + crown
+        + veil()
+    )
+
+
+def head_side() -> str:
+    brim, crown = hat(148)
+    return (
+        brim
+        + f'<path d="M114 112 Q112 76 148 74 Q186 76 188 106 L190 118 Q204 124 200 134 Q196 138 190 137 L190 146 '
+        f'Q186 162 160 162 Q128 160 120 140 Q114 128 114 112 Z" fill="{SKIN}"/>'
+        f'<path d="M112 92 Q106 112 116 132 L124 128 Q118 110 122 92 Z" fill="{GREY}"/>'
+        f'<ellipse cx="140" cy="114" rx="9" ry="13" fill="{SKIN}"/><path d="M136 112 Q140 107 145 114 Q143 120 138 120" fill="none" stroke="{SKIN_SHADE}" stroke-width="1.5"/>'
+        f'<g id="eyes-open"><ellipse cx="176" cy="110" rx="6" ry="6" fill="#fff"/><circle cx="179" cy="111" r="3.4" fill="{LINE}" stroke="none"/></g>\n  '
+        f'<g id="eyes-closed" style="display:none" fill="none" stroke-width="3"><path d="M170 111 Q177 117 184 111"/></g>\n  '
+        f'<path d="M166 99 Q177 93 188 99" fill="none" stroke="{GREY_SHADE}" stroke-width="5"/>'
+        + mouths(184, 149, w=6)
+        + f'<path d="M184 134 Q202 130 206 140 Q208 156 200 166 Q198 152 188 147 Q176 145 174 139 Q175 134 184 134 Z" fill="{GREY}"/>'
+        + monocle(177, 110, 10)
+        + crown
+        + veil(84, 214)
+    )
+
+
+def head_back() -> str:
+    cx, cy, rx, ry = HEAD
+    brim, crown = hat()
+    return (
+        "".join(f'<ellipse cx="{f(x)}" cy="{f(cy + 6)}" rx="8" ry="12" fill="{SKIN}"/>' for x in (cx - rx - 1, cx + rx + 1))
+        + f'<path d="M{f(cx - rx)} {f(cy)} Q{f(cx - rx)} 76 150 74 Q{f(cx + rx)} 76 {f(cx + rx)} {f(cy)} '
+        f'Q{f(cx + rx + 2)} {f(cy + ry - 4)} 150 {f(cy + ry)} Q{f(cx - rx - 2)} {f(cy + ry - 4)} {f(cx - rx)} {f(cy)} Z" fill="{SKIN}"/>'
+        # the grey fringe round the back of the bald head, at the height of the ears
+        + f'<path d="M{f(cx - rx - 1)} 104 Q150 114 {f(cx + rx + 1)} 104 L{f(cx + rx)} 130 Q150 142 {f(cx - rx)} 130 Z" fill="{GREY}"/>'
+        f'<path d="M{f(cx - rx + 6)} 116 Q150 126 {f(cx + rx - 6)} 116" fill="none" stroke="{GREY_SHADE}" stroke-width="1.5"/>'
+        + f'<path d="M{f(cx - 20)} 146 Q150 154 {f(cx + 20)} 146" fill="none" stroke="{SKIN_SHADE}" stroke-width="1.5"/>'
+        + brim
+        + crown
+        + veil()
+    )
+
+
+# ---- the torso --------------------------------------------------------------------------------
+
+
+def knit(x0: float, x1: float, y0: float, y1: float) -> str:
+    """Rows of knit stitches on the front panel: short slanted detail lines."""
+    marks = []
+    for y in range(int(y0) + 8, int(y1) - 4, 12):
+        for x in range(int(x0) + 8, int(x1) - 4, 10):
+            marks.append(f"M{x} {y} l3 4 l3 -4")
+    return f'<path d="{" ".join(marks)}" fill="none" stroke="{KNIT_SHADE}" stroke-width="1.5"/>'
+
+
+def torso(view: str) -> str:
+    neck = f'<rect x="138" y="152" width="24" height="32" fill="{SKIN_SHADE}"/>'
+    hem = lambda x0, x1: f'<path d="M{f(x0)} 280 L{f(x1)} 280 L{f(x1 + 1)} 292 L{f(x0 - 1)} 292 Z" fill="{SWEATER_SHADE}" stroke-width="2"/>'  # noqa: E731
+    if view == "front":
+        return (
+            neck
+            + f'<path d="M106 194 Q150 178 194 194 Q206 240 201 290 L99 290 Q94 240 106 194 Z" fill="{SWEATER}"/>'
+            + f'<path d="M124 206 Q150 198 176 206 L179 282 L121 282 Z" fill="{KNIT}" stroke-width="2"/>'
+            + knit(124, 176, 206, 280)
+            + hem(99, 201)
+            + f'<path d="M134 180 L150 202 L166 180 Q150 186 134 180 Z" fill="{COLLAR}"/>'
+            f'<path d="M134 180 L143 200 L126 192 Z M166 180 L157 200 L174 192 Z" fill="{COLLAR_SHADE}" stroke-width="2"/>'
+        )
+    if view == "side":
+        return (
+            f'<rect x="140" y="150" width="22" height="34" fill="{SKIN_SHADE}"/>'
+            + f'<path d="M122 192 Q150 178 178 190 Q194 214 190 250 Q192 272 188 290 L116 290 Q110 240 122 192 Z" fill="{SWEATER}"/>'
+            + f'<path d="M170 198 Q186 216 184 250 Q186 270 182 282 L166 282 Q170 240 164 202 Z" fill="{KNIT}" stroke-width="2"/>'
+            + knit(164, 184, 204, 280)
+            + hem(116, 188)
+            + f'<path d="M160 180 L176 194 L166 198 Z" fill="{COLLAR}" stroke-width="2"/>'
+        )
+    return (
+        neck
+        + f'<path d="M106 194 Q150 178 194 194 Q206 240 201 290 L99 290 Q94 240 106 194 Z" fill="{SWEATER}"/>'
+        + f'<path d="M130 184 Q150 192 170 184 L168 192 Q150 198 132 192 Z" fill="{COLLAR}" stroke-width="2"/>'
+        + f'<path d="M128 214 Q150 220 172 214 M122 250 Q150 256 178 250" fill="none" stroke="{SWEATER_SHADE}" stroke-width="1.5"/>'
+        + hem(99, 201)
+    )
+
+
+# ---- Пилип ------------------------------------------------------------------------------------
+
+NOTES = {
+    "front": "Pylyp from his photo (kept outside git) and the marks of characters/pylyp.svg: round face, long grey moustache, straw hat with the red-black band, cyan veil, pink cyber monocle, grey sweater with the knitted front over a light collar, dark trousers.",
+    "side": "The side view of pylyp.svg; looks right, mirrored to walk left.",
+    "back": "The back view of pylyp.svg: the hat and veil, the grey fringe, the sweater's back.",
+}
+TITLES = {"front": "Пилип", "side": "Пилип, збоку", "back": "Пилип, ззаду"}
+
+
+def pylyp(view: str) -> str:
+    j = joints(view)
+    side = view == "side"
+    lf, lb = j["legs"]["leg-front"]["hip"][0], j["legs"]["leg-back"]["hip"][0]
+    toe_b = -1 if view == "front" else (1 if side else 0)
+    legb = leg(lb, toe_b, side, TROUSERS_SHADE if side else TROUSERS)
+    legf = leg(lf, 1 if view != "back" else 0, side)
+    head = {"front": head_front, "side": head_side, "back": head_back}[view]()
+    body = (
+        group("leg-back", legb)
+        + group("arm-back", arm("back", view, SWEATER_SHADE, SKIN_SHADE))
+        + group("body", torso(view))
+        + group("head", head)
+        + group("leg-front", legf)
+        + group("arm-front", arm("front", view, SWEATER, SKIN))
+    )
+    sid = "pylyp" if view == "front" else f"pylyp-{view}"
+    svg = (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" id="{sid}">\n'
+        f"<title>{TITLES[view]} (drawn)</title>\n<!-- {NOTES[view]}\n     Parts as in docs/art/drawn-style.md; generated by tools/drawn_heroes.py. -->\n"
+        f'<ellipse cx="150" cy="397" rx="{66 if not side else 60}" ry="6" fill="{LINE}" opacity=".22"/>\n\n'
+        f"{body}</svg>\n"
+    )
+    return knees(svg, KNEE)
+
+
+def knees(svg: str, y: float) -> str:
+    """Cut each leg at the knee as Hivewood's `drawn_knees.py`: the thigh keeps `leg-<side>`, a
+    copy clipped below the knee becomes `shin-<side>` right after it, so a movement bends it."""
+    defs = []
+    for side in ("front", "back"):
+        defs.append(f'<clipPath id="thigh-{side}"><rect x="0" y="0" width="300" height="{f(y + 0.5)}"/></clipPath>')
+        defs.append(f'<clipPath id="shin-clip-{side}"><rect x="0" y="{f(y)}" width="300" height="400"/></clipPath>')
+        found = re.search(rf'(<g id="leg-{side}")([^>]*>)(.*?)(</g>)', svg, re.S)
+        start, attrs, inner, end = found.groups()
+        thigh = f'{start} clip-path="url(#thigh-{side})"{attrs}{inner}{end}'
+        shin = f'<g id="shin-{side}" clip-path="url(#shin-clip-{side})"{attrs}{inner}{end}'
+        svg = svg[: found.start()] + thigh + "\n" + shin + svg[found.end() :]
+    return re.sub(r"(<svg[^>]*>)", r"\1\n<defs>" + "".join(defs) + "</defs>", svg, count=1)
+
+
+DRAWN = {"pylyp": pylyp}
+SUFFIX = {"front": "", "side": "-side", "back": "-back"}
+
+
+def files() -> dict[str, str]:
+    """Every hero file this tool draws: name under characters/drawn/ -> SVG text."""
+    return {f"{key}{suffix}.svg": draw(view) for key, draw in DRAWN.items() for view, suffix in SUFFIX.items()}
+
+
+# ---- the sheet: every view and the movements, for him to look at ------------------------------
+
+
+def posed(svg: str, view: str, pose: dict, open_mouth: bool = False) -> str:
+    """The hero's art with the first phase of a movement applied, as assembly turns the parts:
+    each part round its joint (degrees, clockwise positive), the shin after its thigh, `lift` up."""
+    j = joints(view)
+    turn = {
+        "arm-front": (pose.get("arm-front", 0), j["front"]),
+        "arm-back": (pose.get("arm-back", 0), j["back"]),
+        "head": (pose.get("head", 0), j["neck"]),
+    }
+    for side in ("front", "back"):
+        hip, knee = j["legs"][f"leg-{side}"]["hip"], j["legs"][f"leg-{side}"]["knee"]
+        a, s = pose.get(f"leg-{side}", 0), pose.get(f"shin-{side}", 0)
+        turn[f"leg-{side}"] = (a, hip)
+        svg = svg.replace(
+            f'<g id="shin-{side}"',
+            f'<g id="shin-{side}" transform="rotate({f(a)} {f(hip[0])} {f(hip[1])}) rotate({f(s)} {f(knee[0])} {f(knee[1])})"',
+        )
+    for part, (a, (x, y)) in turn.items():
+        svg = svg.replace(f'<g id="{part}"', f'<g id="{part}" transform="rotate({f(a)} {f(x)} {f(y)})"', 1)
+    if open_mouth:
+        svg = svg.replace('<g id="mouth-closed">', '<g id="mouth-closed" style="display:none">')
+        svg = svg.replace('<g id="mouth-open" style="display:none">', '<g id="mouth-open">')
+    inner = re.search(r"<svg[^>]*>(.*)</svg>", svg, re.S).group(1)
+    return f'<g transform="translate(0 {f(-pose.get("lift", 0))})">{inner}</g>'
+
+
+def desk() -> str:
+    """A stool under the seat and a desk with a laptop (its lid toward the viewer), for sit and typing."""
+    return (
+        f'<g {ST}><rect x="116" y="318" width="68" height="12" rx="4" fill="#8a6646"/>'
+        f'<path d="M124 330 L120 398 M176 330 L180 398" fill="none" stroke="#71523a" stroke-width="7"/></g>'
+    )
+
+
+def laptop() -> str:
+    return (
+        f'<g {ST}><rect x="60" y="300" width="180" height="14" rx="3" fill="#a77d55"/>'
+        f'<path d="M74 314 L74 398 M226 314 L226 398" fill="none" stroke="#71523a" stroke-width="8"/>'
+        f'<path d="M112 300 L118 254 L182 254 L188 300 Z" fill="#4a4f57"/>'
+        f'<circle cx="150" cy="276" r="6" fill="{CYAN}" stroke-width="1.5"/></g>'
+    )
+
+
+def sheet(key: str, rig: dict) -> str:
+    """One SVG: the three views, then the movements of the front view (their first phase)."""
+    hero = rig["heroes"][key]
+    cells = [(v, DRAWN[key](v), v, {}, False) for v in SUFFIX]
+    cells.append(("talking", DRAWN[key]("front"), "front", {}, True))
+    for name, cycle in hero["cycles"].items():
+        cells.append((name, DRAWN[key]("front"), "front", cycle["phases"][0], False))
+    cols, cw, ch = 5, 320, 460
+    rows = -(-len(cells) // cols)
+    out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * ch}" width="{cols * cw}" height="{rows * ch}">', '<rect width="100%" height="100%" fill="#e8f0df"/>']
+    for i, (label, svg, view, pose, talk) in enumerate(cells):
+        x, y = (i % cols) * cw + 10, (i // cols) * ch + 10
+        art = posed(svg, view, pose, talk)
+        if label in ("sit", "typing"):
+            art = desk() + art + (laptop() if label == "typing" else "")
+        out.append(f'<g transform="translate({x} {y})">{art}</g>')
+        out.append(f'<text x="{x + 150}" y="{y + 440}" font-family="sans-serif" font-size="26" text-anchor="middle" fill="{LINE}">{label}</text>')
+    out.append("</svg>")
+    return "\n".join(out)
+
+
+def write() -> list[Path]:
+    HEROES.mkdir(parents=True, exist_ok=True)
+    paths = []
+    for name, text in files().items():
+        path = HEROES / name
+        path.write_text(text, encoding="utf-8")
+        paths.append(path)
+    return paths
+
+
+if __name__ == "__main__":
+    for p in write():
+        print(p.relative_to(ROOT))
+    if "--sheet" in sys.argv:
+        import cairosvg
+        import yaml
+
+        rig = yaml.safe_load((HEROES / "rig.drawn.yaml").read_text(encoding="utf-8"))
+        SHEETS.mkdir(parents=True, exist_ok=True)
+        for key in DRAWN:
+            out = SHEETS / f"{key}.png"
+            cairosvg.svg2png(bytestring=sheet(key, rig).encode("utf-8"), write_to=str(out))
+            print(out.relative_to(ROOT))

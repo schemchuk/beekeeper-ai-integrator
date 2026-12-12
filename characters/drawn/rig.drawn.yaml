@@ -1,0 +1,146 @@
+# How each drawn hero moves (spec F8, ADR 013, docs/art/drawn-style.md), in Hivewood's
+# format (its characters/rig.drawn.yaml), so assembly moves our heroes as it moves theirs.
+# The art is drawn by tools/drawn_heroes.py; the joints below are the ones it draws with
+# (a test holds the two together). Points are in the SVG's viewBox. Each SVG has the part ids
+# leg-back, shin-back, arm-back, body, head (holding eyes-open, eyes-closed, mouth-closed,
+# mouth-open, mouth-wide and what turns with the head), leg-front, shin-front, arm-front.
+# Heroes join as they are drawn: T45 Пилип, T46 Бзинька, T47 Медунко, Сірий, Колючка.
+
+adapter: remotion-2d
+draws: [idle, talking, point, shrug, laugh, walk, wave, sit, carry, look_around, hands_on_hips, head_shake, typing]
+
+viewbox: [300, 400]
+
+rights:
+  source: drawn in code (tools/drawn_heroes.py) from the classic heroes and, for Пилип, his photo
+  licence: own
+  commercial: true
+  ai_generated: true
+
+# neck: the head turns around it. front / back: shoulders of arm-front (viewer's right) and
+# arm-back. legs: hip and knee of each leg; a leg turns around its hip, the shin around the
+# knee. blink: frame offset of the blink. walk and cycles: `cycle` frames, phases blended one
+# into the next; degrees clockwise around the joint, lift in px up, sway in degrees.
+heroes:
+  pylyp:
+    knees: true
+    svg: characters/drawn/pylyp.svg
+    height: 342  # canvas units from the feet to the top of the hat (one scale for all, T47)
+    colours:  # from characters/pylyp.svg; the moustache from his photo
+      sweater: '#8f939c'
+      knit: '#4b4d55'
+      collar: '#c7d0dc'
+      trousers: '#2d3142'
+      shoes: '#4a3c34'
+      straw: '#e5d19a'
+      band: ['#c8202e', '#1a1a1e']
+      veil: '#3fd0e0'
+      monocle: '#e86aa6'
+      hair: '#d7d8d3'
+    neck: [150, 160]
+    front: [190, 190]
+    back: [110, 190]
+    legs:
+      leg-front:
+        hip: [168, 282]
+        knee: [168, 332]
+      leg-back:
+        hip: [132, 282]
+        knee: [132, 332]
+    blink: 0
+    walk:
+      cycle: 24
+      phases:
+        - {leg-front: -14, leg-back: 2, arm-front: 2, arm-back: 12, lift: 0, sway: 1}
+        - {leg-front: -6, leg-back: 2, arm-front: 0, arm-back: 5, lift: 5, sway: 0}
+        - {leg-front: -2, leg-back: 14, arm-front: -12, arm-back: -2, lift: 0, sway: -1}
+        - {leg-front: -2, leg-back: 6, arm-front: -5, arm-back: 0, lift: 5, sway: 0}
+    moves: [idle, talking, point, shrug, laugh, walk, wave, sit, carry, look_around, hands_on_hips, head_shake, typing]
+    cycles:
+      wave:
+        cycle: 24
+        phases:
+          - {arm-front: -140, head: 3, sway: 0}
+          - {arm-front: -160, head: 4, sway: 1}
+          - {arm-front: -140, head: 3, sway: 0}
+          - {arm-front: -118, head: 2, sway: -1}
+      # sit at a computer: thighs out, shins down, the figure lowered onto the seat
+      sit:
+        cycle: 48
+        phases:
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 0, arm-back: 0, lift: -31, head: 0}
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 0, arm-back: 0, lift: -30, head: 2}
+      # typing: seated as sit, both hands on the keyboard in front, tapping in turn, head bent to the screen
+      typing:
+        cycle: 12
+        phases:
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 30, arm-back: -26, lift: -31, head: -2}
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 26, arm-back: -30, lift: -31, head: -3}
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 30, arm-back: -26, lift: -31, head: -2}
+          - {leg-front: -68, leg-back: 68, shin-front: 68, shin-back: -68, arm-front: 28, arm-back: -28, lift: -31, head: -1}
+      carry:
+        cycle: 24
+        phases:
+          - {arm-front: 38, arm-back: -38, lift: 0, sway: 0}
+          - {arm-front: 40, arm-back: -40, lift: 2, sway: 1}
+          - {arm-front: 38, arm-back: -38, lift: 0, sway: 0}
+          - {arm-front: 36, arm-back: -36, lift: 2, sway: -1}
+      look_around:
+        cycle: 72
+        phases:
+          - {turn: -1, head: -3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+          - {turn: 1, head: 3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+      hands_on_hips:
+        cycle: 48
+        phases:
+          - {arm-front: -34, arm-back: 34, head: 0, lift: 0}
+          - {arm-front: -33, arm-back: 33, head: 2, lift: 1}
+      head_shake:
+        cycle: 16
+        phases:
+          - {turn: 0, head: 0}
+          - {turn: -0.8, head: -2}
+          - {turn: 0, head: 0}
+          - {turn: 0.8, head: 2}
+    # `side` looks right (mirrored to walk left); `back` walks away. Same part ids, own joints, own walk.
+    views:
+      side:
+        svg: characters/drawn/pylyp-side.svg
+        neck: [150, 160]
+        front: [150, 190]
+        back: [150, 190]
+        legs:
+          leg-front:
+            hip: [159, 282]
+            knee: [159, 332]
+          leg-back:
+            hip: [147, 282]
+            knee: [147, 332]
+        walk:
+          cycle: 24
+          phases:
+            - {leg-front: -30, leg-back: 24, arm-front: 24, arm-back: -24, lift: 0, sway: 1}
+            - {leg-front: -6, leg-back: 6, arm-front: 4, arm-back: -4, lift: 6, sway: 0}
+            - {leg-front: 24, leg-back: -30, arm-front: -24, arm-back: 24, lift: 0, sway: 1}
+            - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 4, lift: 6, sway: 0}
+      back:
+        svg: characters/drawn/pylyp-back.svg
+        neck: [150, 160]
+        front: [190, 190]
+        back: [110, 190]
+        legs:
+          leg-front:
+            hip: [168, 282]
+            knee: [168, 332]
+          leg-back:
+            hip: [132, 282]
+            knee: [132, 332]
+        walk:
+          cycle: 24
+          phases:
+            - {leg-front: -6, leg-back: 6, arm-front: 4, arm-back: -4, lift: 0, sway: 1}
+            - {leg-front: 0, leg-back: 0, arm-front: 2, arm-back: -2, lift: 6, sway: 0}
+            - {leg-front: 6, leg-back: -6, arm-front: -4, arm-back: 4, lift: 0, sway: -1}
+            - {leg-front: 0, leg-back: 0, arm-front: -2, arm-back: 2, lift: 6, sway: 0}
