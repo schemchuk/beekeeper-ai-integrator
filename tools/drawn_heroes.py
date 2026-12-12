@@ -12,7 +12,10 @@ tone. Pylyp keeps the marks of his classic SVG (straw hat with the red-black ban
 veil, the pink cyber monocle, the grey sweater with the knitted front); his face is drawn from
 his photo, which stays outside git (~/.local/share/beekeeper/reference/). Бзинька flies: no
 legs, a ground shadow, both wings behind her body turning round their roots, her visor, LED
-antennae and headset mic in `head`. The joints here are the ones in
+antennae and headset mic in `head`. Медунко, Сірий and Колючка (T47) keep the marks and colours
+of their classic SVGs: the bear biggest with his nightcap and scarf, the wolf with his cap, his
+tail on its own loop and the postbag in his back hand, the hedgehog on four legs (assembly's
+quadruped) with honey-tipped spines and the cyan honeycomb badge. The joints here are the ones in
 `characters/drawn/rig.drawn.yaml`; a test holds the two together. No randomness.
 """
 
@@ -967,8 +970,192 @@ def siryi(view: str) -> str:
     return knees(svg, WOLF_KNEE)
 
 
-DRAWN = {"pylyp": pylyp, "bzynka": bzynka, "medunko": medunko, "siryi": siryi}
-JOINTS = {"pylyp": joints, "bzynka": bee_joints, "medunko": bear_joints, "siryi": wolf_joints}
+# ---- Колючка ----------------------------------------------------------------------------------
+
+# His own colours, from characters/koliuchka.svg; the badge in the shared monitor cyan.
+SPINE, SPINE_LIGHT = "#4a3426", "#7a5a44"
+HONEY_TIP = "#ffc44d"
+FACE, FACE_SHADE = "#d9bf9c", "#b89a78"
+HOG_FEET = "#5a4030"
+HOG_NOSE = "#1e1410"
+HOG_BROW = "#3a281e"
+HOG_COLOURS = {"spines": SPINE, "coat": SPINE_LIGHT, "tips": HONEY_TIP, "face": FACE, "feet": HOG_FEET, "badge": CYAN}
+
+# His skeleton (canvas units): about 110 tall from the feet to the tips of his spines, low and
+# round, on four short legs (assembly's quadruped): `a` the near pair (in front of his body),
+# `b` the far pair (behind it).
+HOG_TOP = 284  # the tips of the highest spines
+HOG_HIP, HOG_KNEE = 374, 388
+HOG_LEGS = {  # x of leg-front-a, leg-front-b, leg-back-a, leg-back-b per view
+    "front": (166, 134, 184, 116),
+    "side": (178, 166, 112, 124),
+    "back": (166, 134, 184, 116),
+}
+HOG_BODY = {"front": (150, 342, 60, 40), "side": (140, 344, 64, 42), "back": (150, 344, 62, 44)}
+
+
+def hog_joints(view: str) -> dict:
+    """His rig points: `neck` under the chin (a close shot frames the head above it), `front` and
+    `back` where his fore and hind legs join the body, each leg's hip and knee."""
+    fa, fb, ba, bb = HOG_LEGS[view]
+    side = view == "side"
+    legs = {
+        name: {"hip": [x, HOG_HIP], "knee": [x, HOG_KNEE]}
+        for name, x in zip(("leg-front-a", "leg-front-b", "leg-back-a", "leg-back-b"), (fa, fb, ba, bb), strict=True)
+    }
+    return {
+        "neck": [200, 380] if side else [150, 386],
+        "front": [fa, HOG_HIP] if side else [fa, HOG_HIP],
+        "back": [ba, HOG_HIP] if side else [fb, HOG_HIP],
+        "legs": legs,
+    }
+
+
+def spines(cx: float, cy: float, rx: float, ry: float, a0: float, a1: float, n: int, length: float) -> str:
+    """A crown of spines along the ellipse (cx, cy, rx, ry) from angle a0 to a1 (degrees, 0 to the
+    right, 90 up), each spine `length` long, every other tip dipped in honey."""
+    import math
+
+    def at(a: float, out: float) -> tuple[float, float]:
+        r = math.radians(a)
+        return cx + (rx + out) * math.cos(r), cy - (ry + out) * math.sin(r)
+
+    step = (a1 - a0) / n
+    pts, tips = [at(a0, -6)], []
+    for i in range(n):
+        tip = at(a0 + (i + 0.5) * step, length)
+        tips.append(tip)
+        pts += [tip, at(a0 + (i + 1) * step, -6)]
+    path = "M" + " L".join(f"{f(round(x, 1))} {f(round(y, 1))}" for x, y in pts) + f" L{f(cx)} {f(cy)} Z"
+    honey = "".join(f'<circle cx="{f(round(x, 1))}" cy="{f(round(y, 1))}" r="2.6" fill="{HONEY_TIP}" stroke-width="1"/>' for x, y in tips[::2])
+    return f'<path d="{path}" fill="{SPINE}"/>' + honey
+
+
+def quills(cx: float, cy: float, rx: float, ry: float) -> str:
+    """Short lighter strokes inside the coat, the lie of the spines."""
+    marks = []
+    for dy in range(-int(ry) + 14, int(ry) - 18, 12):
+        half = rx * (1 - (dy / ry) ** 2) ** 0.5 - 12
+        for dx in range(-int(half), int(half), 16):
+            marks.append(f"M{f(cx + dx)} {f(cy + dy)} l-5 -7")
+    return f'<path d="{" ".join(marks)}" fill="none" stroke="{SPINE_LIGHT}" stroke-width="1.5"/>'
+
+
+def honeycomb_badge(x: float, y: float) -> str:
+    """The sanitary officer's badge: a cyan honeycomb cell with a cross (never a red cross)."""
+    hexagon = " ".join(f"{f(x + 10 * c)} {f(y + 10 * s)}" for c, s in ((1, 0), (0.5, 0.87), (-0.5, 0.87), (-1, 0), (-0.5, -0.87), (0.5, -0.87)))
+    return (
+        f'<path d="M{hexagon} Z" fill="{CYAN}" stroke-width="2"/>'
+        f'<path d="M{f(x - 5)} {f(y)} L{f(x + 5)} {f(y)} M{f(x)} {f(y - 5)} L{f(x)} {f(y + 5)}" fill="none" stroke-width="2.5"/>'
+    )
+
+
+def hog_leg(x: float, toe: int, shade: bool) -> str:
+    """A short furry stub of a leg with a dark little foot; the toe +1 right, 0 toward the viewer
+    or away (then only the part below his round body shows, the same on both sides)."""
+    fill = FACE_SHADE if shade else FACE
+    top = HOG_HIP - 8 if toe else 378
+    return (
+        f'<path d="M{f(x - 7)} {f(top)} L{f(x + 7)} {f(top)} L{f(x + 6)} 392 L{f(x - 6)} 392 Z" fill="{fill}"/>'
+        f'<ellipse cx="{f(x + 4 * toe)}" cy="393" rx="{9 if toe else 8}" ry="5" fill="{HOG_FEET}"/>'
+    )
+
+
+def hog_body(view: str) -> str:
+    cx, cy, rx, ry = HOG_BODY[view]
+    coat = f'<ellipse cx="{f(cx)}" cy="{f(cy)}" rx="{f(rx)}" ry="{f(ry)}" fill="{SPINE}"/>'
+    if view == "side":
+        return (
+            spines(cx, cy, rx, ry, 186, 30, 13, 18)
+            + coat
+            + quills(cx - 6, cy - 4, rx - 10, ry - 6)
+            + f'<path d="M{f(cx - rx + 10)} {f(cy + 18)} Q{f(cx)} {f(cy + ry + 8)} {f(cx + rx - 4)} {f(cy + 14)} Q{f(cx + 20)} {f(cy + 22)} {f(cx - rx + 10)} {f(cy + 18)} Z" fill="{FACE}" stroke-width="1.5"/>'
+            + honeycomb_badge(cx + 4, cy - 2)
+        )
+    if view == "back":
+        return (
+            spines(cx, cy, rx, ry, 190, -10, 14, 16)
+            + coat
+            + quills(cx, cy, rx - 8, ry - 4)
+            + f'<ellipse cx="{f(cx)}" cy="{f(cy + ry - 8)}" rx="7" ry="5" fill="{FACE_SHADE}"/>'
+        )
+    return (
+        spines(cx, cy, rx, ry, 190, -10, 14, 18)
+        + coat
+        + quills(cx, cy - 10, rx - 10, ry - 16)
+        + f'<path d="M{f(cx - 40)} {f(cy + 30)} Q{f(cx)} {f(cy + ry + 8)} {f(cx + 40)} {f(cy + 30)} Z" fill="{FACE}" stroke-width="1.5"/>'
+        + honeycomb_badge(cx, cy - 26)
+    )
+
+
+def hog_eyes(xs: tuple[float, ...], y: float) -> str:
+    open_ = "".join(f'<circle cx="{f(x)}" cy="{f(y)}" r="4.5" fill="{HOG_NOSE}" stroke="none"/><circle cx="{f(x + 1.4)}" cy="{f(y - 1.4)}" r="1.4" fill="#fff" stroke="none"/>' for x in xs)
+    closed = "".join(f'<path d="M{f(x - 5)} {f(y)} Q{f(x)} {f(y + 4)} {f(x + 5)} {f(y)}"/>' for x in xs)
+    return f'<g id="eyes-open">{open_}</g>\n  <g id="eyes-closed" style="display:none" fill="none" stroke-width="2">{closed}</g>'
+
+
+def hog_mouths(cx: float, y: float) -> str:
+    return (
+        f'<g id="mouth-closed"><path d="M{f(cx - 5)} {f(y)} Q{f(cx)} {f(y + 3)} {f(cx + 5)} {f(y)}" fill="none" stroke-width="2"/></g>\n  '
+        f'<g id="mouth-open" style="display:none"><ellipse cx="{f(cx)}" cy="{f(y + 1)}" rx="4.5" ry="3" fill="#4a1f1e" stroke-width="1.5"/></g>\n  '
+        f'<g id="mouth-wide" style="display:none"><ellipse cx="{f(cx)}" cy="{f(y + 2)}" rx="6" ry="4.5" fill="#4a1f1e" stroke-width="1.5"/></g>'
+    )
+
+
+def hog_head(view: str) -> str:
+    if view == "side":
+        return (
+            f'<path d="M186 330 Q216 338 238 360 Q242 368 234 370 Q214 376 196 382 Q178 364 186 330 Z" fill="{FACE}"/>'
+            + f'<circle cx="194" cy="334" r="7" fill="{FACE_SHADE}"/>'
+            + f'<circle cx="237" cy="363" r="5" fill="{HOG_NOSE}"/>'
+            + hog_eyes((212,), 350)
+            + f'<path d="M205 341 L220 346" fill="none" stroke="{HOG_BROW}" stroke-width="3.5"/>'
+            + hog_mouths(224, 372)
+        )
+    if view == "back":
+        # only his cheeks peek out from under the spines
+        return "".join(f'<ellipse cx="{x}" cy="374" rx="8" ry="5" fill="{FACE}" stroke-width="1.5"/>' for x in (100, 200))
+    return (
+        "".join(f'<circle cx="{x}" cy="340" r="7" fill="{FACE_SHADE}"/>' for x in (122, 178))
+        + f'<path d="M124 352 Q126 330 150 328 Q174 330 176 352 Q174 374 150 386 Q126 374 124 352 Z" fill="{FACE}"/>'
+        + f'<ellipse cx="150" cy="366" rx="6" ry="5" fill="{HOG_NOSE}"/>'
+        + hog_eyes((139, 161), 350)
+        + f'<path d="M132 340 L144 343 M168 340 L156 343" fill="none" stroke="{HOG_BROW}" stroke-width="3.5"/>'
+        + hog_mouths(150, 376)
+    )
+
+
+HOG_NOTES = {
+    "front": "Колючка from characters/koliuchka.svg: a small hedgehog (about 110) on four short legs, the spines with honey tips, the cyan honeycomb-cross badge (never a red cross), the grumpy brow.",
+    "side": "The side view of koliuchka.svg; looks right, mirrored to walk left. The pointed snout forward, the near legs in front of his body.",
+    "back": "The back view of koliuchka.svg: a round ball of honey-tipped spines, the ears, a stub of a tail, the hind feet.",
+}
+HOG_TITLES = {"front": "Колючка", "side": "Колючка, збоку", "back": "Колючка, ззаду"}
+
+
+def koliuchka(view: str) -> str:
+    fa, fb, ba, bb = HOG_LEGS[view]
+    toe = 1 if view == "side" else 0
+    side = view == "side"
+    body = (
+        group("leg-front-b", hog_leg(fb, toe, side))
+        + group("leg-back-b", hog_leg(bb, toe, side))
+        + group("body", hog_body(view))
+        + group("leg-front-a", hog_leg(fa, toe, False))
+        + group("leg-back-a", hog_leg(ba, toe, False))
+        + group("head", hog_head(view))
+    )
+    sid = "koliuchka" if view == "front" else f"koliuchka-{view}"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" id="{sid}">\n'
+        f"<title>{HOG_TITLES[view]} (drawn)</title>\n<!-- {HOG_NOTES[view]}\n     Parts as in docs/art/drawn-style.md; generated by tools/drawn_heroes.py. -->\n"
+        f'<ellipse cx="150" cy="397" rx="{74 if side else 64}" ry="5" fill="{LINE}" opacity=".22"/>\n\n'
+        f"{body}</svg>\n"
+    )
+
+
+DRAWN = {"pylyp": pylyp, "bzynka": bzynka, "medunko": medunko, "siryi": siryi, "koliuchka": koliuchka}
+JOINTS = {"pylyp": joints, "bzynka": bee_joints, "medunko": bear_joints, "siryi": wolf_joints, "koliuchka": hog_joints}
 SUFFIX = {"front": "", "side": "-side", "back": "-back"}
 
 
@@ -997,13 +1184,13 @@ def posed(svg: str, view: str, pose: dict, open_mouth: bool = False, key: str = 
     for part, point in points.items():
         if "parent" in point:  # follows its parent's turn (the bag in the hand)
             turn[part] = turn[point["parent"]]
-    for side in ("front", "back") if "legs" in j else ():
-        hip, knee = j["legs"][f"leg-{side}"]["hip"], j["legs"][f"leg-{side}"]["knee"]
-        a, s = pose.get(f"leg-{side}", 0), pose.get(f"shin-{side}", 0)
-        turn[f"leg-{side}"] = (a, hip)
+    for leg, joint in (j.get("legs") or {}).items():  # two legs or four
+        hip, knee, shin = joint["hip"], joint["knee"], leg.replace("leg", "shin")
+        a, s = pose.get(leg, 0), pose.get(shin, 0)
+        turn[leg] = (a, hip)
         svg = svg.replace(
-            f'<g id="shin-{side}"',
-            f'<g id="shin-{side}" transform="rotate({f(a)} {f(hip[0])} {f(hip[1])}) rotate({f(s)} {f(knee[0])} {f(knee[1])})"',
+            f'<g id="{shin}"',
+            f'<g id="{shin}" transform="rotate({f(a)} {f(hip[0])} {f(hip[1])}) rotate({f(s)} {f(knee[0])} {f(knee[1])})"',
         )
     for part, (a, (x, y)) in turn.items():
         svg = svg.replace(f'<g id="{part}"', f'<g id="{part}" transform="rotate({f(a)} {f(x)} {f(y)})"', 1)
@@ -1036,8 +1223,9 @@ def laptop() -> str:
 
 def sheet(key: str, rig: dict) -> str:
     """One SVG: the three views, then the movements of the front view (their first phase; a
-    part's own loop (a wing beat, a tail's swish) in both its phases), then a walker's two long strides from the side. A small hero is shown twice as big, so the sheet
-    reads; the rig keeps her size."""
+    part's own loop, a wing beat or a tail's swish, in both its phases), then a walker's two long
+    strides from the side. A small hero is shown bigger (a flyer 2.4 times, a walker 1.8), so the
+    sheet reads; the rig keeps the size."""
     hero = rig["heroes"][key]
     draw = DRAWN[key]
     cells = [(v, draw(v), v, {}, False) for v in SUFFIX]
@@ -1053,16 +1241,17 @@ def sheet(key: str, rig: dict) -> str:
         cells.append((f"walk {n + 1}", draw("side"), "side", phase, False))
     cols, cw, ch = 5, 320, 460
     rows = -(-len(cells) // cols)
-    zoom = 1 if hero.get("height", 400) > 200 else 2.4
+    zoom = 1 if hero.get("height", 400) > 200 else (2.4 if hero.get("flies") else 1.8)
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {cols * cw} {rows * ch}" width="{cols * cw}" height="{rows * ch}">', '<rect width="100%" height="100%" fill="#e8f0df"/>']
     for i, (label, svg, view, pose, talk) in enumerate(cells):
         x, y = (i % cols) * cw + 10, (i // cols) * ch + 10
         art = posed(svg, view, pose, talk, key)
         if label in ("sit", "typing"):
             art = desk() + art + (laptop() if label == "typing" else "")
-        if zoom != 1:  # around her body centre, the shadow left out
+        if zoom != 1:  # around the body centre, a flyer's shadow left out
             art = re.sub(r'<g id="shadow".*?</g>\n', "", art, flags=re.S)
-            art = f'<g transform="translate(150 200) scale({zoom}) translate(-150 -168)">{art}</g>'
+            cy = 168 if hero.get("flies") else 398 - hero["height"] / 2
+            art = f'<g transform="translate(150 200) scale({zoom}) translate(-150 {f(-cy)})">{art}</g>'
         out.append(f'<g transform="translate({x} {y})">{art}</g>')
         out.append(f'<text x="{x + 150}" y="{y + 440}" font-family="sans-serif" font-size="26" text-anchor="middle" fill="{LINE}">{label}</text>')
     out.append("</svg>")

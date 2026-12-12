@@ -120,8 +120,7 @@ def test_a_move_the_adapter_does_not_draw_is_named(tmp_path):
     assert any("move backflip" in p for p in drawn_rig.problems(root))
 
 
-def test_pylyp_and_bzynka_are_no_longer_missing_for_a_drawn_build():
-    missing = style.missing_drawn_art(ROOT, ["pylyp", "bzynka", "medunko", "siryi", "koliuchka"])
-    drawn_now = ("pylyp", "bzynka", "medunko", "siryi", "rig.drawn.yaml")
-    assert not any(h in m for h in drawn_now for m in missing)
-    assert any("characters/drawn/koliuchka.svg" in m for m in missing)
+def test_no_hero_is_missing_for_a_drawn_build():
+    heroes = ["pylyp", "bzynka", "medunko", "siryi", "koliuchka"]
+    missing = style.missing_drawn_art(ROOT, heroes)
+    assert not any(h in m for h in [*heroes, "rig.drawn.yaml"] for m in missing)

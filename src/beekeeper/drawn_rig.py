@@ -2,9 +2,10 @@
 docs/art/drawn-style.md; T45). `load` fails by name on a missing joint; `problems` lists what a
 drawn build cannot use (a missing file, part id, face part, movement). Upright heroes (T45) and
 the flyer (T46, `flies: true`: wings beating on their own loop, `fly` instead of `walk`, a ground
-shadow, no legs). A hero may list its own `parts` back to front (Сірий's tail and postbag, T47);
-a part in `points` may turn on its own loop (`own`: a tail, a wing) or follow another (`parent`:
-the bag in the hand).
+shadow, no legs) and the quadruped (T47 Колючка, `kind: quadruped`: four legs, `a` the near pair,
+`b` the far one, a walk that turns every leg). A hero may list its own `parts` back to front
+(Сірий's tail and postbag, T47); a part in `points` may turn on its own loop (`own`: a tail, a
+wing) or follow another (`parent`: the bag in the hand).
 """
 
 import re
@@ -20,6 +21,18 @@ FACE = ("eyes-open", "eyes-closed", "mouth-closed", "mouth-open", "mouth-wide")
 LEGS = ("leg-front", "leg-back")
 FLYER_PARTS = ("wing-back", "wing-front", "arm-back", "body", "head", "arm-front")
 WINGS = ("wing-front", "wing-back")
+QUAD_LEGS = ("leg-front-a", "leg-front-b", "leg-back-a", "leg-back-b")
+QUAD_PARTS = ("leg-front-b", "leg-back-b", "body", "leg-front-a", "leg-back-a", "head")
+
+
+def _quadruped(data: dict) -> bool:
+    return data.get("kind") == "quadruped"
+
+
+def _default_parts(data: dict) -> tuple:
+    if data.get("flies"):
+        return FLYER_PARTS
+    return QUAD_PARTS if _quadruped(data) else PARTS
 
 
 class RigError(Exception):
@@ -32,7 +45,7 @@ def _point(where: str, value) -> None:
         raise RigError(f"{where} is not a point [x, y]")
 
 
-def _joints(where: str, view: dict, flies: bool = False) -> None:
+def _joints(where: str, view: dict, flies: bool = False, legs_of: tuple = LEGS) -> None:
     for name in ("neck", "front", "back"):
         if name not in view:
             raise RigError(f"{where}.{name} is missing")
@@ -49,7 +62,7 @@ def _joints(where: str, view: dict, flies: bool = False) -> None:
     legs = view.get("legs")
     if not isinstance(legs, dict):
         raise RigError(f"{where}.legs is missing")
-    for leg in LEGS:
+    for leg in legs_of:
         if leg not in legs:
             raise RigError(f"{where}.legs.{leg} is missing")
         for joint in ("hip", "knee"):
@@ -66,9 +79,10 @@ def load(root: Path) -> dict:
         raise RigError(f"{DRAWN_RIG}: needs `heroes`")
     for hero, data in rig["heroes"].items():
         flies = bool(data.get("flies"))
-        _joints(hero, data, flies)
+        legs = QUAD_LEGS if _quadruped(data) else LEGS
+        _joints(hero, data, flies, legs)
         for name, view in (data.get("views") or {}).items():
-            _joints(f"{hero}.views.{name}", view, flies)
+            _joints(f"{hero}.views.{name}", view, flies, legs)
     return rig
 
 
@@ -97,7 +111,9 @@ def problems(root: Path) -> list[str]:
         flies = bool(data.get("flies"))
         if flies:
             found += _flyer_problems(hero, data)
-        parts = tuple(data.get("parts") or (FLYER_PARTS if flies else PARTS))
+        if _quadruped(data):
+            found += _quadruped_problems(hero, data)
+        parts = tuple(data.get("parts") or _default_parts(data))
         found += _point_problems(hero, data, parts)
         for name, view in views(data).items():
             svg_path = root / view["svg"]
@@ -116,7 +132,7 @@ def problems(root: Path) -> list[str]:
             legs = [i for i in ids if i.startswith(("leg", "shin"))]
             if flies and legs:
                 found.append(f"{hero} ({name}): a flyer has no legs ({', '.join(legs)})")
-            head = re.search(r'<g id="head".*?(?=<g id="(?:leg|shin|arm)-front")', svg, re.S)
+            head = re.search(r'<g id="head".*?(?=<g id="(?:leg|shin|arm)-front"|</svg>)', svg, re.S)
             face = FACE if name != "back" else ()
             missing_face = [p for p in face if not head or f'id="{p}"' not in head.group(0)]
             if missing_face:
@@ -143,6 +159,21 @@ def _point_problems(hero: str, data: dict, parts: tuple) -> list[str]:
     return found
 
 
+def _quadruped_problems(hero: str, data: dict) -> list[str]:
+    """A quadruped walks in every view, and its walk turns each of the four legs (assembly names
+    a leg left still)."""
+    found = []
+    for name, view in views(data).items():
+        walk = view.get("walk", data.get("walk"))
+        if not walk:
+            found.append(f"{hero} ({name}): a quadruped needs a walk")
+            continue
+        for leg in QUAD_LEGS:
+            if not any(phase.get(leg) for phase in walk.get("phases") or []):
+                found.append(f"{hero} ({name}): the walk leaves {leg} still")
+    return found
+
+
 def _flyer_problems(hero: str, data: dict) -> list[str]:
     """A flyer (A-fly) lists `fly` and never `walk`; each wing beats on its own looped movement,
     in every view, and that movement turns the wing."""
@@ -166,7 +197,7 @@ POSES = ("idle", "talking", "point", "shrug", "laugh")  # what remotion-2d draws
 
 def _parts(data: dict) -> list[str]:
     """The hero's parts back to front, each shin right after its leg when the legs have knees."""
-    parts = list(data.get("parts") or (FLYER_PARTS if data.get("flies") else PARTS))
+    parts = list(data.get("parts") or _default_parts(data))
     if not data.get("knees"):
         return parts
     out = []
