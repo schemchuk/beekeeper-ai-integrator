@@ -538,8 +538,212 @@ def bzynka(view: str) -> str:
     )
 
 
-DRAWN = {"pylyp": pylyp, "bzynka": bzynka}
-JOINTS = {"pylyp": joints, "bzynka": bee_joints}
+# ---- Медунко ----------------------------------------------------------------------------------
+
+# His own colours, from characters/medunko.svg; the scarf in the shared monitor cyan.
+FUR, FUR_SHADE = "#8a5a3c", "#6e4329"
+BELLY, BELLY_SHADE = "#c9956a", "#b3805a"
+MUZZLE = "#d8aa80"
+NOSE = "#2a1a16"
+BROW = "#5a3520"
+CAP, CAP_SHADE = "#3b2f6b", "#2c2352"
+CAP_STRIPE = "#ffc44d"
+CUFF, CUFF_SHADE = "#f2f0f7", "#d6d3e0"
+CHEEK = "#ff4fa3"
+SCARF_SHADE = "#2fa9b8"
+BEAR_COLOURS = {"fur": FUR, "belly": BELLY, "muzzle": MUZZLE, "nose": NOSE, "nightcap": CAP, "pompom": CUFF, "scarf": CYAN}
+
+# His skeleton (canvas units): about 385 tall from the feet to the pompom, the biggest; broad,
+# a round belly, short legs.
+BEAR_TOP = 13  # the top of the pompom
+BEAR_HIP, BEAR_KNEE = 334, 366
+BEAR_SIDE_X = (160, 136)  # hip x of the front and the back leg in the side view
+
+
+def bear_joints(view: str) -> dict:
+    """His rig points: `neck` under the chin, the shoulders, each leg's hip and knee."""
+    side = view == "side"
+    fx, bx = (154, 154) if side else (232, 68)
+    lf, lb = BEAR_SIDE_X if side else (192, 108)
+    return {
+        "neck": [160, 176] if side else [150, 176],
+        "front": [fx, 214],
+        "back": [bx, 214],
+        "legs": {
+            "leg-front": {"hip": [lf, BEAR_HIP], "knee": [lf, BEAR_KNEE]},
+            "leg-back": {"hip": [lb, BEAR_HIP], "knee": [lb, BEAR_KNEE]},
+        },
+    }
+
+
+def bear_arm(sx: float, sy: float, o: int, fur: str, side: bool = False) -> str:
+    """A thick furry arm hanging from the shoulder, the paw's light pad at its end; `o` +1 hangs
+    it out to the right, -1 to the left."""
+    w = 14 if side else 20
+    path = (
+        f"M{f(sx - 12 * o)} {f(sy - 18)} Q{f(sx + (w + 8) * o)} {f(sy - 18)} {f(sx + (w + 6) * o)} {f(sy + 30)} "
+        f"L{f(sx + (w + 4) * o)} {f(sy + 92)} Q{f(sx + (w + 2) * o)} {f(sy + 112)} {f(sx + 2 * o)} {f(sy + 112)} "
+        f"Q{f(sx - (w - 2) * o)} {f(sy + 110)} {f(sx - (w - 4) * o)} {f(sy + 90)} L{f(sx - (w - 2) * o)} {f(sy + 24)} Z"
+    )
+    return (
+        f'<path d="{path}" fill="{fur}"/>'
+        f'<ellipse cx="{f(sx + 3 * o)}" cy="{f(sy + 98)}" rx="{f(w - 6)}" ry="9" fill="{BELLY}" stroke-width="1.5"/>'
+        f'<path d="M{f(sx + (w - 4) * o)} {f(sy + 40)} l{f(4 * o)} 6 M{f(sx + (w - 8) * o)} {f(sy + 60)} l{f(4 * o)} 6" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+    )
+
+
+def bear_leg(x: float, toe: int, fur: str) -> str:
+    """A short stump of a leg from under the belly to a big foot; the toe +1 right, -1 left, 0 the
+    sole toward the viewer (from the front) or away (from behind)."""
+    top = BEAR_HIP + 4
+    foot = f'<ellipse cx="{f(x + 10 * toe)}" cy="384" rx="{34 if toe else 30}" ry="14" fill="{fur}"/>'
+    pad = (
+        f'<ellipse cx="{f(x + 18 * toe)}" cy="388" rx="12" ry="6" fill="{BELLY}" stroke-width="1.5"/>'
+        if toe
+        else f'<ellipse cx="{f(x)}" cy="388" rx="16" ry="7" fill="{BELLY}" stroke-width="1.5"/>'
+    )
+    stump = f'<path d="M{f(x - 22)} {f(top + 14)} Q{f(x - 22)} {f(top)} {f(x)} {f(top)} Q{f(x + 22)} {f(top)} {f(x + 22)} {f(top + 14)} L{f(x + 24)} 384 L{f(x - 24)} 384 Z" fill="{fur}"/>'
+    return stump + foot + pad
+
+
+def nightcap(cx: float, flop: int) -> str:
+    """The nightcap with the amber stripes, its tip flopping to one side (`flop` +1 right, -1 left)
+    to the white pompom, the white cuff on his brow."""
+    x = lambda dx: f(cx + dx * flop)  # noqa: E731
+    body = (
+        f'<path d="M{x(-60)} 86 Q{x(-56)} 34 {x(6)} 26 Q{x(52)} 20 {x(86)} 28 '
+        f'Q{x(60)} 40 {x(58)} 60 Q{x(62)} 74 {x(60)} 86 Z" fill="{CAP}"/>'
+    )
+    stripes = " ".join(f"M{x(dx)} {f(32 + abs(dx) * 0.2)} L{x(dx * 1.05)} 78" for dx in (-34, -6, 22))
+    return (
+        body
+        + f'<path d="{stripes} M{x(50)} 28 L{x(58)} 46" fill="none" stroke="{CAP_STRIPE}" stroke-width="5"/>'
+        + f'<path d="M{f(cx - 64)} 92 Q{f(cx)} 70 {f(cx + 64)} 92 L{f(cx + 62)} 76 Q{f(cx)} 56 {f(cx - 62)} 76 Z" fill="{CUFF}"/>'
+        + f'<path d="M{f(cx - 54)} 84 Q{f(cx)} 66 {f(cx + 54)} 84" fill="none" stroke="{CUFF_SHADE}" stroke-width="1.5"/>'
+        + f'<circle cx="{x(86)}" cy="28" r="14" fill="{CUFF}"/>'
+        + f'<path d="M{x(78)} 32 q4 4 8 0 q4 4 8 0" fill="none" stroke="{CUFF_SHADE}" stroke-width="1.5"/>'
+    )
+
+
+def bear_ear(x: float, y: float) -> str:
+    return f'<circle cx="{f(x)}" cy="{f(y)}" r="20" fill="{FUR}"/><circle cx="{f(x)}" cy="{f(y + 2)}" r="10" fill="{BELLY}" stroke-width="1.5"/>'
+
+
+def bear_head(view: str) -> str:
+    if view == "side":
+        return (
+            bear_ear(138, 84)
+            + f'<path d="M112 128 Q110 72 162 68 Q210 70 214 112 Q240 118 246 136 Q248 160 222 166 Q206 184 162 182 Q116 178 112 128 Z" fill="{FUR}"/>'
+            + f'<path d="M206 124 Q238 124 244 140 Q244 160 222 164 Q202 164 196 148 Q196 130 206 124 Z" fill="{MUZZLE}" stroke-width="1.5"/>'
+            + f'<ellipse cx="240" cy="132" rx="9" ry="7" fill="{NOSE}"/>'
+            + f'<path d="M128 150 Q140 168 160 172" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+            + f'<g id="eyes-open"><ellipse cx="192" cy="112" rx="6" ry="6" fill="#fff"/><circle cx="195" cy="113" r="3.4" fill="{LINE}" stroke="none"/></g>\n  '
+            + '<g id="eyes-closed" style="display:none" fill="none" stroke-width="3"><path d="M186 113 Q193 119 200 113"/></g>\n  '
+            + f'<path d="M182 98 Q193 92 204 98" fill="none" stroke="{BROW}" stroke-width="5"/>'
+            + f'<ellipse cx="190" cy="140" rx="9" ry="5" fill="{CHEEK}" opacity=".35" stroke="none"/>'
+            + mouths(224, 152, w=7)
+            + nightcap(162, -1)
+        )
+    ears = bear_ear(94, 80) + bear_ear(206, 80)
+    skull = f'<ellipse cx="150" cy="122" rx="66" ry="58" fill="{FUR}"/>'
+    if view == "back":
+        return (
+            ears
+            + skull
+            + f'<path d="M124 160 l-3 9 M150 166 l0 9 M176 160 l3 9" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+            + nightcap(150, -1)
+        )
+    return (
+        ears
+        + skull
+        + f'<ellipse cx="150" cy="150" rx="34" ry="26" fill="{MUZZLE}" stroke-width="1.5"/>'
+        + f'<ellipse cx="150" cy="136" rx="12" ry="8" fill="{NOSE}"/><ellipse cx="146" cy="133" rx="4" ry="2" fill="#fff" opacity=".5" stroke="none"/>'
+        + '<path d="M150 144 L150 154" fill="none" stroke-width="2"/>'
+        + eyes(150, 114, 26)
+        + f'<path d="M112 98 Q124 92 136 98 M164 98 Q176 92 188 98" fill="none" stroke="{BROW}" stroke-width="5"/>'
+        + "".join(f'<ellipse cx="{x}" cy="140" rx="9" ry="5" fill="{CHEEK}" opacity=".35" stroke="none"/>' for x in (110, 190))
+        + mouths(150, 160, 10)
+        + nightcap(150, 1)
+    )
+
+
+def scarf(view: str) -> str:
+    """The cyan scarf round his neck, its end hanging on the chest (behind: the knot)."""
+    band = (
+        f'<path d="M90 186 Q150 210 210 186 L214 206 Q150 232 86 206 Z" fill="{CYAN}"/>'
+        f'<path d="M112 196 L111 214 M136 202 L135 222 M164 202 L165 222 M188 196 L189 214" fill="none" stroke="{SCARF_SHADE}" stroke-width="1.5"/>'
+    )
+    if view == "side":
+        return (
+            f'<path d="M98 188 Q150 206 200 186 L204 206 Q150 228 94 208 Z" fill="{CYAN}"/>'
+            f'<path d="M186 200 L206 252 L188 254 Z" fill="{CYAN}"/><path d="M190 254 l1 8 M198 253 l2 8" fill="none" stroke-width="1.5"/>'
+        )
+    if view == "back":
+        return band + f'<path d="M140 210 L128 262 L146 262 Z M158 210 L172 258 L154 260 Z" fill="{CYAN}"/><circle cx="150" cy="210" r="9" fill="{SCARF_SHADE}"/>'
+    return band + f'<path d="M180 206 L196 256 L176 254 Z" fill="{CYAN}"/><path d="M179 254 l-1 8 M186 255 l0 8 M193 256 l1 8" fill="none" stroke-width="1.5"/>'
+
+
+def bear_body(view: str) -> str:
+    tufts = f'<path d="M70 250 q4 6 0 12 M228 250 q-4 6 0 12 M84 316 q6 4 12 0 M204 316 q6 4 12 0" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+    if view == "side":
+        return (
+            f'<ellipse cx="62" cy="318" rx="14" ry="12" fill="{FUR}"/>'
+            + f'<ellipse cx="142" cy="268" rx="84" ry="86" fill="{FUR}"/>'
+            + f'<path d="M182 210 Q232 250 222 310 Q212 350 176 360 Q196 300 182 210 Z" fill="{BELLY}" stroke-width="1.5"/>'
+            + f'<path d="M80 250 q4 6 0 12 M96 330 q6 4 12 0" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+            + scarf(view)
+        )
+    if view == "back":
+        return (
+            f'<ellipse cx="150" cy="266" rx="100" ry="86" fill="{FUR}"/>'
+            + f'<ellipse cx="150" cy="330" rx="14" ry="11" fill="{FUR_SHADE}"/>'
+            + tufts
+            + f'<path d="M150 226 L150 300" fill="none" stroke="{FUR_SHADE}" stroke-width="1.5"/>'
+            + scarf(view)
+        )
+    return (
+        f'<ellipse cx="150" cy="266" rx="100" ry="86" fill="{FUR}"/>'
+        + f'<ellipse cx="150" cy="280" rx="62" ry="62" fill="{BELLY}" stroke-width="1.5"/>'
+        + f'<path d="M118 318 Q150 334 182 318" fill="none" stroke="{BELLY_SHADE}" stroke-width="1.5"/>'
+        + tufts
+        + scarf(view)
+    )
+
+
+BEAR_NOTES = {
+    "front": "Медунко from characters/medunko.svg: a big brown bear (about 385, the biggest), the nightcap with the amber stripes and the white pompom, the cyan scarf, a round light belly, short legs.",
+    "side": "The side view of medunko.svg; looks right, mirrored to walk left. The muzzle forward, the nightcap's tip flopping back, a stub of a tail.",
+    "back": "The back view of medunko.svg: the ears and the nightcap, the scarf's knot, the furry back with a stub of a tail.",
+}
+BEAR_TITLES = {"front": "Медунко", "side": "Медунко, збоку", "back": "Медунко, ззаду"}
+
+
+def medunko(view: str) -> str:
+    j = bear_joints(view)
+    side = view == "side"
+    lf, lb = j["legs"]["leg-front"]["hip"][0], j["legs"]["leg-back"]["hip"][0]
+    toe_f, toe_b = (1, 1) if side else (0, 0)
+    sx, sy = j["front"]
+    bx, by = j["back"]
+    body = (
+        group("leg-back", bear_leg(lb, toe_b, FUR_SHADE if side else FUR))
+        + group("arm-back", bear_arm(bx, by, 1 if side else -1, FUR_SHADE, side))
+        + group("body", bear_body(view))
+        + group("head", bear_head(view))
+        + group("leg-front", bear_leg(lf, toe_f, FUR))
+        + group("arm-front", bear_arm(sx, sy, 1, FUR, side))
+    )
+    sid = "medunko" if view == "front" else f"medunko-{view}"
+    return (
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400" id="{sid}">\n'
+        f"<title>{BEAR_TITLES[view]} (drawn)</title>\n<!-- {BEAR_NOTES[view]}\n     Parts as in docs/art/drawn-style.md; generated by tools/drawn_heroes.py. -->\n"
+        f'<ellipse cx="150" cy="397" rx="{104 if not side else 96}" ry="7" fill="{LINE}" opacity=".22"/>\n\n'
+        f"{body}</svg>\n"
+    )
+
+
+DRAWN = {"pylyp": pylyp, "bzynka": bzynka, "medunko": medunko}
+JOINTS = {"pylyp": joints, "bzynka": bee_joints, "medunko": bear_joints}
 SUFFIX = {"front": "", "side": "-side", "back": "-back"}
 
 
@@ -602,7 +806,7 @@ def laptop() -> str:
 
 def sheet(key: str, rig: dict) -> str:
     """One SVG: the three views, then the movements of the front view (their first phase; a
-    flyer's wing beat in both its phases). A small hero is shown twice as big, so the sheet
+    flyer's wing beat in both its phases), then a walker's two long strides from the side. A small hero is shown twice as big, so the sheet
     reads; the rig keeps her size."""
     hero = rig["heroes"][key]
     draw = DRAWN[key]
@@ -613,6 +817,9 @@ def sheet(key: str, rig: dict) -> str:
         for n, phase in enumerate(phases):
             label = name if len(phases) == 1 else f"{name} {n + 1}"
             cells.append((label, draw("front"), "front", phase, False))
+    walk = ((hero.get("views") or {}).get("side") or {}).get("walk")
+    for n, phase in enumerate((walk or {}).get("phases", [])[::2]):  # the two long strides, from the side
+        cells.append((f"walk {n + 1}", draw("side"), "side", phase, False))
     cols, cw, ch = 5, 320, 460
     rows = -(-len(cells) // cols)
     zoom = 1 if hero.get("height", 400) > 200 else 2.4

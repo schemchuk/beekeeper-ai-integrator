@@ -234,3 +234,109 @@ heroes:
         points:
           wing-front: {pivot: [160, 172], own: flap}
           wing-back: {pivot: [140, 172], own: flap}
+
+  # Медунко: the biggest, broad and heavy; short legs, so a short, rolling step with a sway.
+  medunko:
+    svg: characters/drawn/medunko.svg
+    height: 385  # canvas units from the feet to the pompom (one scale for all, T47)
+    colours:  # from characters/medunko.svg; the scarf in the shared monitor cyan
+      fur: '#8a5a3c'
+      belly: '#c9956a'
+      muzzle: '#d8aa80'
+      nose: '#2a1a16'
+      nightcap: '#3b2f6b'
+      pompom: '#f2f0f7'
+      scarf: '#3fd0e0'
+    neck: [150, 176]
+    front: [232, 214]
+    back: [68, 214]
+    legs:
+      leg-front:
+        hip: [192, 334]
+        knee: [192, 366]
+      leg-back:
+        hip: [108, 334]
+        knee: [108, 366]
+    blink: 7
+    walk:
+      cycle: 32
+      phases:
+        - {leg-front: -6, leg-back: 4, arm-front: 4, arm-back: 6, lift: 0, sway: 2}
+        - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
+        - {leg-front: -4, leg-back: 6, arm-front: -6, arm-back: -4, lift: 0, sway: -2}
+        - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
+    moves: [idle, talking, point, shrug, laugh, walk, wave, carry, look_around, hands_on_hips, head_shake]
+    cycles:
+      # "Добрий день": the paw up high, a slow, polite wave
+      wave:
+        cycle: 30
+        phases:
+          - {arm-front: -150, head: 3, sway: 0}
+          - {arm-front: -166, head: 4, sway: 1}
+          - {arm-front: -150, head: 3, sway: 0}
+          - {arm-front: -134, head: 2, sway: -1}
+      carry:
+        cycle: 32
+        phases:
+          - {arm-front: 46, arm-back: -46, lift: 0, sway: 1}
+          - {arm-front: 48, arm-back: -48, lift: 2, sway: 0}
+          - {arm-front: 46, arm-back: -46, lift: 0, sway: -1}
+          - {arm-front: 44, arm-back: -44, lift: 2, sway: 0}
+      look_around:
+        cycle: 80
+        phases:
+          - {turn: -1, head: -3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+          - {turn: 1, head: 3, sway: 0}
+          - {turn: 0, head: 0, sway: 0}
+      hands_on_hips:
+        cycle: 48
+        phases:
+          - {arm-front: -26, arm-back: 26, head: 0, lift: 0}
+          - {arm-front: -25, arm-back: 25, head: 2, lift: 1}
+      head_shake:
+        cycle: 20
+        phases:
+          - {turn: 0, head: 0}
+          - {turn: -0.8, head: -2}
+          - {turn: 0, head: 0}
+          - {turn: 0.8, head: 2}
+    views:
+      side:
+        svg: characters/drawn/medunko-side.svg
+        neck: [160, 176]
+        front: [154, 214]
+        back: [154, 214]
+        legs:
+          leg-front:
+            hip: [160, 334]
+            knee: [160, 366]
+          leg-back:
+            hip: [136, 334]
+            knee: [136, 366]
+        walk:
+          cycle: 32
+          phases:
+            - {leg-front: -22, leg-back: 18, arm-front: 16, arm-back: -16, lift: 0, sway: 2}
+            - {leg-front: -4, leg-back: 4, arm-front: 2, arm-back: -2, lift: 4, sway: 0}
+            - {leg-front: 18, leg-back: -22, arm-front: -16, arm-back: 16, lift: 0, sway: 2}
+            - {leg-front: 4, leg-back: -4, arm-front: -2, arm-back: 2, lift: 4, sway: 0}
+      back:
+        svg: characters/drawn/medunko-back.svg
+        neck: [150, 176]
+        front: [232, 214]
+        back: [68, 214]
+        legs:
+          leg-front:
+            hip: [192, 334]
+            knee: [192, 366]
+          leg-back:
+            hip: [108, 334]
+            knee: [108, 366]
+        walk:
+          cycle: 32
+          phases:
+            - {leg-front: -6, leg-back: 4, arm-front: 4, arm-back: 6, lift: 0, sway: 2}
+            - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
+            - {leg-front: -4, leg-back: 6, arm-front: -6, arm-back: -4, lift: 0, sway: -2}
+            - {leg-front: 0, leg-back: 0, arm-front: 0, arm-back: 0, lift: 4, sway: 0}
