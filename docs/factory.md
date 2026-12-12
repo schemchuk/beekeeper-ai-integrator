@@ -47,7 +47,10 @@ first line of `out/<episode>/post_de.txt`, so his own videos stay out. It reads
 Every Analytics query names the channel by id, never `channel==MINE` (his two channels share
 one Google account); a refused query (HTTP 401/403) stops the export. A Short with no
 Analytics row yet gets the public counters (`totals.source: public`, `engaged_views` null). A
-drawn reel's file carries the id of the director's plan in `out/<episode>/plan-de.json` (T56).
+drawn reel's file carries the id of the director's plan it was rendered from, read from
+assembly's render record `out/<episode>/reel_de.mp4.render.json` (T56, T53); a classic render
+removes that record. A drawn build that had to fall back to the classic look for a language
+writes `out/<episode>/fallback.txt`, and the factory tells him in the chat before the reel.
 
 Before each start the unit waits up to 10 minutes for DNS (`ExecStartPre`, `getent hosts
 www.googleapis.com`): a user unit cannot order itself after the system's `network-online.target`,

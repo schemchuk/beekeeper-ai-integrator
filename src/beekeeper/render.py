@@ -16,6 +16,8 @@ from pathlib import Path
 ANIMATION = Path("animation")
 COMPOSITION = "Reel"
 COVER_COMPOSITION = "Cover"
+# A drawn build that fell back to this render names each language and why, for his chat (T53).
+FALLBACK_FILE = "fallback.txt"
 # Inputs of the animation project besides `src/`: a dependency bump changes the picture too.
 ANIMATION_FILES = ("package-lock.json", "remotion.config.ts")
 
@@ -125,6 +127,8 @@ def _render(ep_dir, lang, animation, force, out, make_command, what) -> tuple[Pa
         return out, False
 
     stamp.unlink(missing_ok=True)
+    # A drawn reel's render record (assembly) would name a plan this reel is not built from.
+    out.with_name(out.name + ".render.json").unlink(missing_ok=True)
     sys.stdout.flush()  # our earlier lines first, then Remotion's progress
     result = subprocess.run(make_command(timeline_path, ep_dir, out), cwd=animation)
     if result.returncode != 0 or not out.is_file():
