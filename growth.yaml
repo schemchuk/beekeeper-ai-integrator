@@ -19,7 +19,7 @@ release:
 # must sit inside it.
 length:
   min_s: 35
-  max_s: 50
+  max_s: 45
 
 # Frame 0 is the cover, held this long before the hook (0.0-1.0 s).
 cover_hold_s: 0.5
