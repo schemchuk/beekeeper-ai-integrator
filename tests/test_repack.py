@@ -33,7 +33,7 @@ SLOTS = f"""slots:
 
 @pytest.fixture
 def root(tmp_path):
-    shutil.copy(REPO / "growth.yaml", tmp_path / "growth.yaml")
+    shutil.copy(REPO / "tests/fixtures/growth.yaml", tmp_path / "growth.yaml")
     (tmp_path / "factory").mkdir()
     (tmp_path / "factory/slots.yaml").write_text(SLOTS.format(state="released"), "utf-8")
     (tmp_path / "out" / EP).mkdir(parents=True)

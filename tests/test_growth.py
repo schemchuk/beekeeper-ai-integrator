@@ -1,5 +1,7 @@
 """Growth levers (T40): `growth.yaml` in range, today's values keep today's behaviour, and a
-changed value changes what the factory does."""
+changed value changes what the factory does. Tests read the levers of 2026-12-04
+(`tests/fixtures/growth.yaml`); the live file only has to be in range: the producer moves
+it (T58)."""
 
 import shutil
 from datetime import datetime
@@ -18,18 +20,23 @@ from test_script import NIGHT, answer, episode_yaml, make, make_root
 from test_timing import EPISODE, clips
 
 REPO = Path(__file__).resolve().parent.parent
+TODAY = REPO / "tests/fixtures"  # growth.yaml of 2026-12-04
 
 
 def data():
-    return yaml.safe_load((REPO / "growth.yaml").read_text(encoding="utf-8"))
+    return yaml.safe_load((TODAY / "growth.yaml").read_text(encoding="utf-8"))
 
 
 def write(root, value):
     (root / "growth.yaml").write_text(yaml.safe_dump(value, allow_unicode=True), encoding="utf-8")
 
 
-def test_the_repo_file_is_today():
-    levers = growth.load(REPO)
+def test_the_repo_file_is_in_range():
+    assert growth.problems(yaml.safe_load((REPO / "growth.yaml").read_text("utf-8"))) == []
+
+
+def test_todays_file_is_today():
+    levers = growth.load(TODAY)
     assert levers.weekdays == calendar.RELEASE_WEEKDAYS
     assert levers.release == calendar.RELEASE_TIME
     assert (levers.min_s, levers.max_s) == growth.TODAY_LENGTH
@@ -40,7 +47,7 @@ def test_the_repo_file_is_today():
 
 
 def test_todays_episodes_sit_inside_todays_levers():
-    levers = growth.load(REPO)
+    levers = growth.load(TODAY)
     for path in sorted(REPO.glob("episodes/*/episode.yaml")):
         raw = yaml.safe_load(path.read_text(encoding="utf-8"))
         if "target_length" not in raw:
