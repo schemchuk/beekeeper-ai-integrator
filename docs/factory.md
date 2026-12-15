@@ -49,7 +49,11 @@ one Google account); a refused query (HTTP 401/403) stops the export. A Short wi
 Analytics row yet gets the public counters (`totals.source: public`, `engaged_views` null). A
 drawn reel's file carries the id of the director's plan it was rendered from, read from
 assembly's render record `out/<episode>/reel_de.mp4.render.json` (T56, T53); a classic render
-removes that record. A drawn build that had to fall back to the classic look for a language
+removes that record. The Ukrainian reel counts too (T60): its Short on «Плітківці»
+(`UCN2eJhawT5VpakXUYizN_Kg`) is found by the first line of `post_ua.txt` and gets its own file
+with the same episode id, the timeline of `timeline-ua.json` and the plan id of
+`reel_ua.mp4.render.json`; its queries name «Плітківці»'s id. Every other video there is
+Hivewood's and is never written. A drawn build that had to fall back to the classic look for a language
 writes `out/<episode>/fallback.txt`, and the factory tells him in the chat before the reel.
 
 Before each start the unit waits up to 10 minutes for DNS (`ExecStartPre`, `getent hosts
