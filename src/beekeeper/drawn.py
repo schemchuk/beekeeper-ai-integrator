@@ -33,7 +33,7 @@ from typing import Any
 
 import yaml
 
-from beekeeper import assets, beats, drawn_rig, screens, sfx
+from beekeeper import assets, beats, drawn_rig, hedgehog, screens, sfx
 from beekeeper.check import MAX_BYTES
 from beekeeper.episode import Episode
 from beekeeper.render import cover_path, reel_path
@@ -269,6 +269,7 @@ def build(
         avoid = director_avoid(caps, director)
         plan, directed = direct(ep_dir, lang, director_moves(plays), director, run, avoid)
         done.append(f"plan {'directed' if directed else 'unchanged'} -> {plan.name}")
+        done += hedgehog.stage_file(plan)
         built = assets.write(ep_dir, lang, plays)
         done += [f"note: {note}" for note in built.notes]
         reel, rendered = render(ep_dir, lang, assembly, force, run)

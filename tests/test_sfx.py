@@ -18,5 +18,7 @@ def test_write_sfx_makes_quiet_mono_wavs_that_repeat_exactly(tmp_path):
 
 
 def test_unknown_sfx_names_the_known_ones(tmp_path):
-    with pytest.raises(KeyError, match="unknown sfx thunder; known: keyboard, phone-buzz"):
+    with pytest.raises(
+        KeyError, match="unknown sfx thunder; known: hedgehog, keyboard, phone-buzz"
+    ):
         write_sfx({"thunder", "keyboard"}, tmp_path)

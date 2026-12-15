@@ -11,7 +11,7 @@ delivered his mail and the bear said "Good day". Now he is an IT admin in German
 | Bee | Бзинька | Bsinka | His sidekick and toughest code reviewer. Original look, nothing like other famous cartoon bees. |
 | Bear | Медунко | Medunko | Polite neighbour, always begs Pylyp for honey, and in German also for Met (mead): the name already says it; says "Добрий день". Introduced from the start. Winter: asleep in his den, sucking his paw. |
 | Wolf | Сірий | Isegrim | Old, cunning wolf. The forest postman, now brings rejection letters. Visits Pylyp on quiet evenings. |
-| Hedgehog | Колючка | Pieks | The apiary's sanitary officer, guards it from rodents too. Unsociable, but always comes out when Pylyp works at the apiary. Pylyp treats him to cut-out drone brood. Winter: asleep. |
+| Hedgehog | Колючка | Pieks | The apiary's sanitary officer, guards it from rodents too. Unsociable, but always comes out when Pylyp works at the apiary. Pylyp treats him to cut-out drone brood. Never asleep: our scripts do not keep the winter (Volodymyr, 2026-12-15). Almost always about in the open places (apiary, veranda, fair), in the background when he has no line; indoors only now and then. When he comes near, a light snorting and rustling is heard. |
 | Host | Ведуча | Moderatorin | Interviewer from episode 001. |
 
 German names follow the old German beast fable (Reineke Fuchs), so they carry meaning

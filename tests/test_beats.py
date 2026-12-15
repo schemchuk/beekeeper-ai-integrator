@@ -54,7 +54,8 @@ def test_007_gives_a_valid_script(ep007, lang):
             assert e["id"].startswith("a") and e["text"]
     roles = [b["role"] for b in doc["beats"]]
     assert roles[0] == "hook" and roles[-1] == "payoff"
-    assert {c["id"] for c in doc["cast"]} == {"pylyp", "siryi", "bzynka", "medunko"}
+    # Колючка is always about, even with no line (T59)
+    assert {c["id"] for c in doc["cast"]} == {"pylyp", "siryi", "bzynka", "medunko", "koliuchka"}
 
 
 def test_screen_text_is_in_the_scripts_language(ep007):

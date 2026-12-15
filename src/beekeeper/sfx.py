@@ -57,9 +57,41 @@ def keyboard() -> list[float]:
     return out
 
 
+def hedgehog() -> list[float]:
+    """1.4 s of a hedgehog coming near (T59): soft snorts through the nose over a rustle of
+    dry leaves and grass under small feet."""
+    rng = random.Random(11)
+    total = int(1.4 * RATE)
+    out = [0.0] * total
+    # rustle: sparse crackles, a little louder towards the end as he comes closer
+    pos = 0
+    while pos < total:
+        length = int(rng.uniform(0.004, 0.012) * RATE)
+        gain = 0.25 + 0.35 * pos / total
+        prev = 0.0
+        for n in range(min(length, total - pos)):
+            noise = rng.uniform(-1, 1)
+            out[pos + n] += gain * (noise - 0.7 * prev) * math.exp(-n / (length / 3))
+            prev = noise
+        pos += int(rng.uniform(0.008, 0.045) * RATE)
+    # snorts: short breathy puffs, low-passed noise with a nasal hum, three then two
+    for start_s in (0.1, 0.24, 0.36, 0.85, 0.97):
+        start, length = int(start_s * RATE), int(0.09 * RATE)
+        low = 0.0
+        for n in range(min(length, total - start)):
+            t = n / RATE
+            low += 0.18 * (rng.uniform(-1, 1) - low)
+            hum = 0.3 * math.sin(2 * math.pi * 310 * t)
+            out[start + n] += (
+                1.6 * (low + hum * low) * _envelope(n, length, RATE // 300, length // 2)
+            )
+    return out
+
+
 LIBRARY: dict[str, Callable[[], list[float]]] = {
     "phone-buzz": phone_buzz,
     "keyboard": keyboard,
+    "hedgehog": hedgehog,
 }
 
 

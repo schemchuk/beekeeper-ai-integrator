@@ -93,7 +93,7 @@ def test_heroes_scenes_and_sounds(ep_dir):
         "layer-3-apiary.svg",
         "layer-4-near.svg",
     ]
-    assert {s["id"] for s in doc["sounds"]} == {"phone-buzz", "keyboard"}
+    assert {s["id"] for s in doc["sounds"]} == {"phone-buzz", "keyboard", "hedgehog"}
 
 
 def test_voice_per_spoken_line_with_its_mouth(ep_dir):
