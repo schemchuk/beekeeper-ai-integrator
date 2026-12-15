@@ -13,10 +13,13 @@ runs Claude.
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
+
+from brain import free as free_llm
 
 from .flavour import folk_block
 from .speech import his_words
@@ -40,6 +43,12 @@ AUTH_MESSAGE = (
     "Claude Code на ноутбуці розлогінився, тож писати й розбирати я зараз не можу. "
     "Відкрий термінал, набери claude і зроби /login. Решта фабрики працює далі."
 )
+
+# Claude at its limit or logged out: the same run on the local FreeLLMAPI (T61, ADR 014).
+FREE_URL = "http://127.0.0.1:3001/"
+FREE_MODEL = "auto"
+FALLBACK_HINTS = ("hit your", "usage limit", "weekly limit", "rate limit", "out of usage",
+                  *AUTH_HINTS)  # fmt: skip
 
 
 class BrainError(RuntimeError):
@@ -82,6 +91,55 @@ def subprocess_runner(args: Sequence[str], stdin: str, cwd: Path, timeout: int) 
     return Run(done.returncode, done.stdout, done.stderr)
 
 
+def free_env(environ: dict[str, str] | None = None) -> dict[str, str] | None:
+    """Claude Code's environment against the free router (Anthropic Messages API), or None
+    when it is switched off (`BRAIN_FREE_FALLBACK=0`) or has no key: the brain's switch and key."""
+    env = dict(os.environ if environ is None else environ)
+    if free_llm.switched_off(env):
+        return None
+    key = free_llm.load_key(env)
+    if not key:
+        return None
+    env.pop("ANTHROPIC_API_KEY", None)
+    return env | {
+        "ANTHROPIC_BASE_URL": FREE_URL,
+        "ANTHROPIC_AUTH_TOKEN": key,
+        "ANTHROPIC_MODEL": FREE_MODEL,
+        "ANTHROPIC_SMALL_FAST_MODEL": FREE_MODEL,
+        "CLAUDE_CODE_SUBAGENT_MODEL": FREE_MODEL,
+    }
+
+
+def free_runner(args: Sequence[str], stdin: str, cwd: Path, timeout: int) -> Run:
+    """The same `claude -p`, same tools and schema, on the free router."""
+    env = free_env()
+    if env is None:
+        raise BrainError("FreeLLMAPI is switched off or has no key")
+    try:
+        done = subprocess.run(
+            list(args), input=stdin, capture_output=True, text=True, cwd=cwd,
+            timeout=timeout, env=env,
+        )  # fmt: skip
+    except subprocess.TimeoutExpired:
+        raise BrainError(f"FreeLLMAPI did not answer in {timeout} s") from None
+    return Run(done.returncode, done.stdout, done.stderr)
+
+
+def _wants_free(run: Run) -> bool:
+    """Claude stopped on its limit or a logout, not on the job itself."""
+    if run.returncode == 0:
+        try:
+            body = json.loads(run.stdout)
+        except json.JSONDecodeError:
+            return False
+        if not (isinstance(body, dict) and body.get("is_error")):
+            return False
+        text = str(body.get("result", "")).lower()
+    else:
+        text = f"{run.stdout}\n{run.stderr}".lower()
+    return any(hint in text for hint in FALLBACK_HINTS)
+
+
 @dataclass(frozen=True)
 class Job:
     """A brain job: which prompt, which folders it may write to, how long it may take."""
@@ -102,9 +160,14 @@ class Brain:
         claude: str = "claude",
         speech: Callable[[], str] = his_words,
         folk: Callable[[str], str] = folk_block,
+        free: Runner | None = None,
     ) -> None:
         self.root = root
         self.runner = runner
+        # The free router takes over only real runs; tests inject their own (T61).
+        self.free = free if free is not None else (
+            free_runner if runner is subprocess_runner else None
+        )  # fmt: skip
         self.claude = claude
         self.speech = speech
         self.folk = folk
@@ -172,8 +235,16 @@ class Brain:
         if job.folk:
             stdin += f"{self.folk(task)}\n\n---\n\n"
         stdin += f"{task.strip()}\n"
-        run = self.runner(self.args(job, schema), stdin, self.root, job.timeout)
-        answer = parse_result(run, job.name)
+        args = self.args(job, schema)
+        run = self.runner(args, stdin, self.root, job.timeout)
+        if self.free is not None and _wants_free(run):
+            try:
+                again = self.free(args, stdin, self.root, job.timeout)
+                answer = parse_result(again, job.name)
+            except BrainError:
+                answer = parse_result(run, job.name)  # Claude's own error, as before T61
+        else:
+            answer = parse_result(run, job.name)
         problems = check(answer, schema)
         if problems:
             raise BrainError(f"{job.name}: answer off the schema: {'; '.join(problems)}")
