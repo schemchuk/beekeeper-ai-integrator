@@ -145,6 +145,37 @@
           "name": "subscribersGained"
         }
       ]
+    },
+    "UAUAUAUAUA5": {
+      "columnHeaders": [
+        {
+          "name": "video"
+        },
+        {
+          "name": "views"
+        },
+        {
+          "name": "engagedViews"
+        },
+        {
+          "name": "averageViewPercentage"
+        },
+        {
+          "name": "averageViewDuration"
+        },
+        {
+          "name": "likes"
+        },
+        {
+          "name": "comments"
+        },
+        {
+          "name": "shares"
+        },
+        {
+          "name": "subscribersGained"
+        }
+      ]
     }
   },
   "curve": {
@@ -215,6 +246,40 @@
           }
         }
       ]
+    },
+    "UAUAUAUAUA5": {
+      "items": [
+        {
+          "id": "UAUAUAUAUA5",
+          "statistics": {
+            "viewCount": "23",
+            "likeCount": "2",
+            "commentCount": "1"
+          }
+        }
+      ]
     }
+  },
+  "uploads_ua": {
+    "items": [
+      {
+        "snippet": {
+          "title": "Ну що, знову хтось перейменував колонку в Excel?",
+          "publishedAt": "2026-12-03T07:40:00Z",
+          "resourceId": {
+            "videoId": "HIVEWOOD001"
+          }
+        }
+      },
+      {
+        "snippet": {
+          "title": "Місячний звіт упав, бо хтось перейменував колонку в Excel. Знайомо?",
+          "publishedAt": "2026-12-03T08:05:00Z",
+          "resourceId": {
+            "videoId": "UAUAUAUAUA5"
+          }
+        }
+      }
+    ]
   }
 }

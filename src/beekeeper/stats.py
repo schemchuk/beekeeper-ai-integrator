@@ -18,6 +18,11 @@ Analytics row for a Short yet, the file carries the public counters (`totals.sou
 A drawn reel's file names the director's plan it was built from (`plan_id`), read from the
 German reel's render record (assembly's `reel_de.mp4.render.json`, T53), so the producer
 compares the classic and the drawn look; a classic render removes that record.
+
+The Ukrainian reel goes to «Плітківці» (T57), and its numbers count too (T60): a UA reel is
+the «Плітківці» Short whose title starts the first line of `post_ua.txt`, its file has the
+timeline of `timeline-ua.json` and the plan id of `reel_ua.mp4.render.json`, and its queries
+name «Плітківці»'s id. Every other video on «Плітківці» is Hivewood's and is never written here.
 """
 
 from __future__ import annotations
@@ -38,11 +43,35 @@ ANALYTICS_API = "https://youtubeanalytics.googleapis.com/v2"
 DATA_API = "https://www.googleapis.com/youtube/v3"
 TOKEN_API = "https://oauth2.googleapis.com/token"
 CHANNEL_ID = "UCBitajaLEkWktRwP3-_3UfA"  # his main channel "shemchuk", where postpilot posts
+UA_CHANNEL_ID = "UCN2eJhawT5VpakXUYizN_Kg"  # «Плітківці», the Ukrainian reel's channel (T57)
 PACIFIC = ZoneInfo("America/Los_Angeles")
 CONTRACT = "stats/v1.2"
 PROJECT = "beekeeper"
 STATS_DIR = Path("stats")
 RECORD_FILE = "reel_de.mp4.render.json"  # assembly's record of a drawn German reel (T53)
+
+
+@dataclass(frozen=True)
+class Channel:
+    """One language of the reel and the channel it is published on."""
+
+    lang: str
+    channel_id: str
+
+    @property
+    def post(self) -> str:
+        return f"post_{self.lang}.txt"
+
+    @property
+    def timeline(self) -> str:
+        return f"timeline-{self.lang}.json"
+
+    @property
+    def record(self) -> str:
+        return f"reel_{self.lang}.mp4.render.json"
+
+
+CHANNELS = (Channel("de", CHANNEL_ID), Channel("ua", UA_CHANNEL_ID))
 _PLAN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$")
 PAGES = 4  # uploads read per run: 4 x 50 newest, 1 unit each
 MIN_TITLE = 12  # a shorter title is too weak to call a video the factory's
@@ -97,7 +126,9 @@ class YouTube:
             raise StatsError(f"{name} is not set in environment or .env")
         return value
 
-    def _get(self, url: str, params: dict[str, str], what: str, **kw: Any) -> httpx.Response:
+    def _get(
+        self, url: str, params: dict[str, str], what: str, channel: str = CHANNEL_ID, **kw: Any
+    ) -> httpx.Response:
         try:
             response = self.client.get(url, params=params, **kw)
         except httpx.HTTPError as exc:
@@ -105,7 +136,7 @@ class YouTube:
         if response.status_code in (401, 403) and url.startswith(ANALYTICS_API):
             raise StatsError(
                 f"{what} refused (HTTP {response.status_code}): the token cannot read channel "
-                f"{CHANNEL_ID}, or is revoked; nothing more is written"
+                f"{channel}, or is revoked; nothing more is written"
             )
         if response.status_code != 200:
             raise StatsError(f"{what} failed (HTTP {response.status_code})")
@@ -133,10 +164,16 @@ class YouTube:
         return self.token
 
     def query(
-        self, start: dt.date, end: dt.date, metrics: str, dimensions: str, video: str
+        self,
+        start: dt.date,
+        end: dt.date,
+        metrics: str,
+        dimensions: str,
+        video: str,
+        channel: str = CHANNEL_ID,
     ) -> list[dict[str, Any]]:
         params = {
-            "ids": f"channel=={CHANNEL_ID}",  # never MINE: his two channels share a token
+            "ids": f"channel=={channel}",  # never MINE: his two channels share a token
             "startDate": start.isoformat(),
             "endDate": end.isoformat(),
             "metrics": metrics,
@@ -144,7 +181,9 @@ class YouTube:
             "filters": f"video=={video}",
         }
         headers = {"Authorization": f"Bearer {self._access_token()}"}
-        body = self._get(f"{ANALYTICS_API}/reports", params, "YouTube Analytics", headers=headers)
+        body = self._get(
+            f"{ANALYTICS_API}/reports", params, "YouTube Analytics", channel, headers=headers
+        )
         data = body.json()
         names = [column["name"] for column in data.get("columnHeaders", [])]
         return [dict(zip(names, row, strict=False)) for row in data.get("rows", [])]
@@ -163,10 +202,10 @@ class YouTube:
         found = {key: int(stats[name]) for key, name in names.items() if name in stats}
         return found if "views" in found else None
 
-    def uploads(self) -> list[dict[str, str]]:
-        """The newest uploads of the main channel: id, title, published_at."""
+    def uploads(self, channel: str = CHANNEL_ID) -> list[dict[str, str]]:
+        """The newest uploads of one channel: id, title, published_at."""
         key = self._required("YOUTUBE_API_KEY")
-        playlist = "UU" + CHANNEL_ID[2:]  # the channel's uploads playlist
+        playlist = "UU" + channel[2:]  # the channel's uploads playlist
         found: list[dict[str, str]] = []
         page = ""
         for _ in range(PAGES):
@@ -194,8 +233,8 @@ class ExportResult:
     skipped: dict[str, str] = field(default_factory=dict)
 
 
-def _first_line(out: Path) -> str:
-    path = out / "post_de.txt"
+def _first_line(out: Path, post: str = "post_de.txt") -> str:
+    path = out / post
     if not path.is_file():
         return ""
     text = path.read_text(encoding="utf-8").strip()
@@ -214,23 +253,26 @@ def match(first_line: str, uploads: list[dict[str, str]]) -> dict[str, str] | No
     return hits[0] if len(hits) == 1 else None
 
 
-def known(target: Path) -> dict[str, str]:
-    """Episode -> video id from the files written before: a video once found stays found,
-    also after an edit gave it a new title (T41)."""
-    found: dict[str, str] = {}
+def known(target: Path) -> dict[str, set[str]]:
+    """Episode -> video ids from the files written before: a video once found stays found,
+    also after an edit gave it a new title (T41). An episode has one video per channel (T60);
+    the channel's uploads tell which of them is its own."""
+    found: dict[str, set[str]] = {}
     for path in sorted(target.glob("*.json")):
         try:
             doc = json.loads(path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
         if isinstance(doc, dict) and doc.get("episode_id") and doc.get("video_id"):
-            found[str(doc["episode_id"])] = str(doc["video_id"])
+            found.setdefault(str(doc["episode_id"]), set()).add(str(doc["video_id"]))
     return found
 
 
-def timeline(out: Path) -> tuple[list[dict[str, Any]], float | None]:
-    """Lines of the German reel by id (`l<index>`), and its exact length in seconds."""
-    path = out / "timeline-de.json"
+def timeline(
+    out: Path, name: str = "timeline-de.json"
+) -> tuple[list[dict[str, Any]], float | None]:
+    """Lines of the reel by id (`l<index>`), and its exact length in seconds."""
+    path = out / name
     if not path.is_file():
         return [], None
     data = json.loads(path.read_text(encoding="utf-8"))
@@ -248,9 +290,9 @@ def timeline(out: Path) -> tuple[list[dict[str, Any]], float | None]:
     return lines, round(data["duration"] / fps, 3)
 
 
-def plan_id(out: Path) -> str | None:
+def plan_id(out: Path, record: str = RECORD_FILE) -> str | None:
     """The id of the director's plan a drawn reel was built from; None for a classic reel."""
-    path = out / RECORD_FILE
+    path = out / record
     if not path.is_file():
         return None
     try:
@@ -277,6 +319,7 @@ def build_stats(
     lines: list[dict[str, Any]],
     now: dt.datetime,
     plan: str | None = None,
+    channel: str = CHANNEL_ID,
 ) -> dict[str, Any] | None:
     """One `stats/v1.2` document, or None when YouTube has no numbers for the Short yet.
 
@@ -288,7 +331,7 @@ def build_stats(
     published = dt.datetime.fromisoformat(upload["published_at"].replace("Z", "+00:00"))
     start = published.astimezone(PACIFIC).date()
     end = max(now.astimezone(PACIFIC).date(), start)
-    rows = api.query(start, end, TOTALS, "video", video)
+    rows = api.query(start, end, TOTALS, "video", video, channel)
     totals = rows[0] if rows and rows[0].get("views") is not None else {}
     public = None if totals else api.public_statistics(video)
     if not totals and public is None:
@@ -296,7 +339,7 @@ def build_stats(
     points: list[dict[str, float]] = []
     traffic: dict[str, int] = {}
     if public is None:
-        curve = api.query(start, end, RETENTION, "elapsedVideoTimeRatio", video)
+        curve = api.query(start, end, RETENTION, "elapsedVideoTimeRatio", video, channel)
         points = sorted(
             (
                 {
@@ -308,7 +351,7 @@ def build_stats(
             ),
             key=lambda point: point["elapsedVideoTimeRatio"],
         )
-        sources = api.query(start, end, "views", "insightTrafficSourceType", video)
+        sources = api.query(start, end, "views", "insightTrafficSourceType", video, channel)
         traffic = {
             str(row["insightTrafficSourceType"]): int(_number(row, "views") or 0) for row in sources
         }
@@ -357,35 +400,42 @@ def build_stats(
 def export(
     api: YouTube, root: Path, out_root: Path = Path("out"), now: dt.datetime | None = None
 ) -> ExportResult:
-    """Write `stats/<video_id>.json` for every built episode found on the main channel."""
+    """Write `stats/<video_id>.json` for every built episode found on its language's channel:
+    the German reel on "shemchuk", the Ukrainian one on «Плітківці» (T60)."""
     current = now or dt.datetime.now(dt.UTC)
     result = ExportResult()
-    folders = sorted(p for p in (root / out_root).iterdir() if (p / "post_de.txt").is_file())
-    if not folders:
-        return result
-    uploads = api.uploads()
+    folders = sorted(p for p in (root / out_root).iterdir() if p.is_dir())
     target = root / STATS_DIR
-    target.mkdir(parents=True, exist_ok=True)
-    seen = known(target)
-    for folder in folders:
-        by_id = [u for u in uploads if u["id"] == seen.get(folder.name)]
-        upload = by_id[0] if by_id else match(_first_line(folder), uploads)
-        if upload is None:
-            result.skipped[folder.name] = "no single Short with its title on the channel"
+    seen = known(target) if target.is_dir() else {}
+    for channel in CHANNELS:
+        built = [p for p in folders if (p / channel.post).is_file()]
+        if not built:
             continue
-        lines, duration = timeline(folder)
-        if not duration:
-            result.skipped[folder.name] = "no timeline-de.json, length unknown"
-            continue
-        doc = build_stats(api, folder.name, upload, duration, lines, current, plan_id(folder))
-        if doc is None:
-            result.skipped[folder.name] = "YouTube has no numbers for it yet"
-            continue
-        path = target / f"{upload['id']}.json"
-        temp = path.with_suffix(".tmp")
-        temp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        temp.replace(path)
-        result.written.append(upload["id"])
+        uploads = api.uploads(channel.channel_id)
+        target.mkdir(parents=True, exist_ok=True)
+        for folder in built:
+            name = folder.name if channel.lang == "de" else f"{folder.name} ({channel.lang})"
+            by_id = [u for u in uploads if u["id"] in seen.get(folder.name, set())]
+            upload = by_id[0] if by_id else match(_first_line(folder, channel.post), uploads)
+            if upload is None:
+                result.skipped[name] = "no single Short with its title on the channel"
+                continue
+            lines, duration = timeline(folder, channel.timeline)
+            if not duration:
+                result.skipped[name] = f"no {channel.timeline}, length unknown"
+                continue
+            plan = plan_id(folder, channel.record)
+            doc = build_stats(
+                api, folder.name, upload, duration, lines, current, plan, channel.channel_id
+            )
+            if doc is None:
+                result.skipped[name] = "YouTube has no numbers for it yet"
+                continue
+            path = target / f"{upload['id']}.json"
+            temp = path.with_suffix(".tmp")
+            temp.write_text(json.dumps(doc, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            temp.replace(path)
+            result.written.append(upload["id"])
     for episode, reason in result.skipped.items():
         log.info("stats export skipped %s: %s", episode, reason)
     return result

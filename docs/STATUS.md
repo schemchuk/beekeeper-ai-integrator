@@ -9,8 +9,10 @@ Active agent: none.
 - Live checkout: `main`. Active agent: none (the producer works on T59 in its own worktree).
 - 008 is the first drawn release: built drawn in DE and UA with no fallback, published on the
   German and the Ukrainian channels (he confirmed 2026-12-15). T55 and T57 closed.
-- `beekeeper stats` run 09:48: 008 (`iOazsRhJRmE`) has its plan id, the producer counts it
-  `drawn`; public counters until Analytics answers.
+- `beekeeper stats` counts both reels of an episode (T60): DE on "shemchuk", UA on
+  «Плітківці». Run 2026-12-15: 008 DE (`iOazsRhJRmE`) and UA (`lq_PlwGqGiY`), each with its
+  own plan id; the producer reads 008 twice, both `drawn`; public counters until Analytics
+  answers. 003-007 UA are not on «Плітківці» (skipped, named `(ua)`).
 
 ## Next
 
