@@ -22,6 +22,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from beekeeper import hedgehog
 from beekeeper.episode import Episode, Line
 
 CONTRACT = "script/v1.1"  # lines carry `length_s` (director T15b)
@@ -49,7 +50,10 @@ ABOUT = {
     " a pompom, cyan scarf. In winter he sleeps in his den.",
     "siryi": "An old cunning wolf, the forest postman who brings letters; postman cap with"
     " an envelope badge, mailbag, notched ear.",
-    "koliuchka": "A prickly hedgehog on four legs; honey-tipped spines, cyan honeycomb badge.",
+    "koliuchka": "A prickly hedgehog on four legs; honey-tipped spines, cyan honeycomb badge."
+    " Never asleep, in any season. Almost always about in the open places (the apiary, the"
+    " veranda, the fair): in the background when he has no line; indoors only now and then."
+    " When he comes near, a light snorting and rustling is heard.",
 }
 WORLD = {
     "ua": "Світ українського пасічника: Пилип, пасічник, що став інженером з автоматизації,"
@@ -201,6 +205,8 @@ def script(ep: Episode, lang: str, timeline: dict[str, Any]) -> dict[str, Any]:
     heroes = [line.who for line in ep.lines if line.who]
     cover = ep.cover.who if ep.cover else []
     cast = list(dict.fromkeys(heroes + cover)) or ["pylyp"]
+    if hedgehog.WHO not in cast:  # always about, even with no line (T59)
+        cast.append(hedgehog.WHO)
     return {
         "contract": CONTRACT,
         "id": f"{ep.id}-{lang}",

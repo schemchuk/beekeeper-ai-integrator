@@ -4,18 +4,19 @@ Handoff only; task history lives in `docs/roadmap.md`, git and PRs.
 
 Active agent: none.
 
-## Now (2026-12-12 21:02)
+## Now (2026-12-15)
 
-- Live checkout: `main` at c05b815 (T55, #95). No open task branches; T50 merged as #90.
-- Brain pin d27a319 (brain T20, #91): `.venv` synced to `uv.lock`
-  (`uv sync --locked --inexact --extra tts --extra dev`), `brain/free.py` present and
-  imports. FreeLLMAPI takes over when Claude is down.
-- `beekeeper-factory` restarted 21:02 on that venv, active, first job tick clean.
+- Live checkout: `main`. Active agent: none (the producer works on T59 in its own worktree).
+- 008 is the first drawn release: built drawn in DE and UA with no fallback, published on the
+  German and the Ukrainian channels (he confirmed 2026-12-15). T55 and T57 closed.
+- `beekeeper stats` run 09:48: 008 (`iOazsRhJRmE`) has its plan id, the producer counts it
+  `drawn`; public counters until Analytics answers.
 
 ## Next
 
-- T55: first drawn release, 008, Tue 2026-12-15 08:00; watch it builds without fallback.
-- T57: that release carries the Ukrainian reel; postpilot's notice should list UA channels.
+- T59 (Колючка about the place, his word 2026-12-15): the next drawn release (009) shows him
+  in the background of the open places, rarely indoors, with his snort when he comes near.
+- After a merge that touches the code: `systemctl --user restart beekeeper-factory`.
 
 ## Reminders
 

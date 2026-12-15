@@ -32,6 +32,9 @@ on a retry, your last attempt with the problems `beekeeper validate` found.
 - German is adapted, not translated: the joke must work for a German. German names:
   Philipp is still `pylyp`, Isegrim for Сірий, Pieks for Колючка, Bsinka for Бзинька,
   Medunko stays Medunko.
+- Колючка never sleeps, whatever the season: the studio keeps him about the open places
+  (apiary, veranda, fair) in the background by itself. Give him a line only when the story
+  needs him; never write him asleep or away for the winter.
 - Where it happens: the task names the look (`Look: drawn` or `Look: classic`).
   - `drawn` (today's look): do not name scenes. No shot has a `scene` key; the studio's
     director picks the place of every shot from drawn locations (the apiary with its
