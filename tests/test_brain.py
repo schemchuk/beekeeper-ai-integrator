@@ -132,3 +132,46 @@ def test_schema_check():
     assert check({"kind": "story", "ids": [True]}, schema) == ["answer.ids[0]: expected integer"]
     assert check({"kind": "story", "ok": 1}, schema) == ["answer.ok: expected boolean"]
     assert check([], schema) == ["answer: expected object"]
+
+
+LIMIT = Run(1, json.dumps({"is_error": True, "result": "You've hit your 5-hour limit"}))
+
+
+def test_a_limit_goes_to_the_free_router_with_the_same_call():
+    free = Recorder(recorded("hello"))
+    claude = Recorder(LIMIT)
+    answer = Brain(root=REPO, runner=claude, free=free).ask(Job("hello"), "Привіт")
+    assert answer["reply"].startswith("Мозок фабрики на місці")
+    assert free.calls[0] == claude.calls[0]
+
+
+def test_a_logout_goes_to_the_free_router_too():
+    free = Recorder(recorded("hello"))
+    run = Run(1, json.dumps({"is_error": True, "result": "Not logged in · Please run /login"}))
+    Brain(root=REPO, runner=Recorder(run), free=free).ask(Job("hello"), "Привіт")
+    assert len(free.calls) == 1
+
+
+def test_the_free_router_failing_gives_claudes_own_error():
+    free = Recorder(Run(1, "router down"))
+    with pytest.raises(BrainError, match="5-hour limit"):
+        Brain(root=REPO, runner=Recorder(LIMIT), free=free).ask(Job("hello"), "Привіт")
+
+
+def test_another_failure_does_not_go_to_the_router():
+    free = Recorder(recorded("hello"))
+    run = Run(1, json.dumps({"is_error": True, "result": "API overloaded"}))
+    with pytest.raises(BrainError, match="overloaded"):
+        Brain(root=REPO, runner=Recorder(run), free=free).ask(Job("hello"), "Привіт")
+    assert free.calls == []
+
+
+def test_free_env_points_claude_code_at_the_router(tmp_path):
+    from beekeeper.factory.brain import FREE_URL, free_env
+
+    base = {"XDG_CONFIG_HOME": str(tmp_path), "ANTHROPIC_API_KEY": "paid"}
+    env = free_env({**base, "FREELLMAPI_API_KEY": "k"})
+    assert env["ANTHROPIC_BASE_URL"] == FREE_URL and env["ANTHROPIC_AUTH_TOKEN"] == "k"
+    assert "ANTHROPIC_API_KEY" not in env
+    assert free_env(base) is None
+    assert free_env({**base, "FREELLMAPI_API_KEY": "k", "BRAIN_FREE_FALLBACK": "0"}) is None
