@@ -76,7 +76,7 @@ slots:
     script: 85
     reel: 93
 - release: '2026-12-15T08:00:00+01:00'
-  state: handed_off
+  state: released
   idea:
     id: 5
     title: Бджола не жалить, а учить
@@ -90,6 +90,7 @@ slots:
     accepted: '2026-12-14T07:02:03.626579+01:00'
     built: '2026-12-14T07:02:03.626579+01:00'
     handed_off: '2026-12-14T07:02:03.626579+01:00'
+    released: '2026-12-15T08:02:04.432853+01:00'
   messages:
     script: 94
     reel: 96
