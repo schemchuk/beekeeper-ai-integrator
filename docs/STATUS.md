@@ -14,6 +14,10 @@ Active agent: none.
   own plan id; the producer reads 008 twice, both `drawn`; public counters until Analytics
   answers. 003-007 UA are not on «Плітківці» (skipped, named `(ua)`).
 
+- T63 merged (#103), the factory restarted 2026-12-17: every message that waits for him
+  is a question with 2-4 answer buttons (`factory/ask.py`); a vague one is refused unsent.
+  First live look: the next script for approval (009) comes with ✅ Погоджую / 🛑 Стоп.
+
 ## Next
 
 - T59 (Колючка about the place, his word 2026-12-15): the next drawn release (009) shows him
