@@ -3,6 +3,7 @@ from datetime import datetime
 
 import pytest
 
+from beekeeper.factory.ask import check
 from beekeeper.factory.calendar import BERLIN
 from beekeeper.factory.handoff import GitHub, HandoffError
 from beekeeper.factory.production import (
@@ -30,7 +31,7 @@ def accepted(tmp_path):
     scripts, *_ = make(root, answer())
     scripts.tick(NIGHT)
     scripts.tick(MORNING)
-    Review(None, lambda text: [1], root, FakeGit()).tick(ACCEPTED_AT)
+    Review(None, lambda text, answers=(): [1], root, FakeGit()).tick(ACCEPTED_AT)
     return root
 
 
@@ -75,7 +76,8 @@ class FakeGh:
 def production(root, build=None, handoff=None, gh=None):
     videos, alerts, git = [], [], FakeGit()
 
-    def send_video(path, caption):
+    def send_video(path, caption, answers=()):
+        check(caption, answers)  # the reel's caption is a question
         videos.append((path.relative_to(root).as_posix(), caption))
         return 700 + len(videos)
 
@@ -104,7 +106,8 @@ def test_accepted_is_built_sent_and_handed_off(accepted):
     assert videos == [
         (
             f"out/{EPISODE}/reel_de.mp4",
-            "Ролик 004 «Вечір з Сірим» готовий, вийде вт 01.12 о 08:00. «Стоп» до виходу зупинить.",
+            "Ролик 004 «Вечір з Сірим» готовий, вийде вт 01.12 о 08:00. «Стоп» до виходу зупинить."
+            "\nВипускаємо?",
         )
     ]
     assert handoff.calls == [(EPISODE, RELEASE)]

@@ -28,6 +28,7 @@ from pathlib import Path
 import yaml
 from brain.extract import swears
 
+from .ask import check, rows
 from .brain import Brain, BrainAuthError, BrainError, Job
 from .handoff import REPO, Run, run_gh
 from .repack import EPISODES, ID_RE, RepackError, _post, _released
@@ -250,13 +251,13 @@ class Replies:
             f"💬 Продюсер радить відповісти на коментар під {reply.episode}.\n"
             f"Чому: {reply.reason}\n\nКоментар:\n{said}\n\nВідповідь від тебе:\n{reply.text}"
         )
-        buttons = [
-            [
-                ("✅ Відповісти", f"{PREFIX}:ok:{reply.key}"),
-                ("↩️ Не відповідати", f"{PREFIX}:no:{reply.key}"),
-            ]
+        answers = [
+            ("✅ Відповісти", f"{PREFIX}:ok:{reply.key}"),
+            ("↩️ Не відповідати", f"{PREFIX}:no:{reply.key}"),
         ]
-        reply.message_id = self.send(text[:4000], buttons)[-1]
+        text = f"{text[:3900]}\n\nВідповідаємо на цей коментар?"
+        check(text, answers)
+        reply.message_id = self.send(text, rows(answers))[-1]
         save(self.root, reply)
 
     def _release(self, reply: Reply, now: datetime) -> None:

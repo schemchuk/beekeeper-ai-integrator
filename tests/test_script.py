@@ -4,6 +4,7 @@ from pathlib import Path
 
 import pytest
 
+from beekeeper.factory.ask import check
 from beekeeper.factory.brain import BrainAuthError, BrainError
 from beekeeper.factory.calendar import BERLIN
 from beekeeper.factory.queue import Queue, load_queue, save_queue
@@ -76,11 +77,15 @@ def make(root, *answers):
     brain, git = FakeBrain(*answers), FakeGit()
     sent, alerts = [], []
 
-    def send(text):
+    def send(text, answers=()):
+        if answers:
+            check(text, answers)  # a vague question never leaves
         sent.append(text)
+        scripts.asked.append(list(answers))
         return [500 + len(sent)]
 
     scripts = Scripts(brain, send, alerts.append, root, git, temp=root / "Desktop/temp")
+    scripts.asked = []
     return scripts, brain, git, sent, alerts
 
 
@@ -196,13 +201,21 @@ def test_three_failed_tries_alert_and_leave_the_queue(root):
 
 
 def test_gives_up_after_three_rounds(root):
-    errors = [BrainError("timeout")] * (3 * ROUNDS)
-    scripts, brain, _, _, alerts = make(root, *errors)
+    errors = [BrainError("timeout")] * (3 * ROUNDS + 3)
+    scripts, brain, _, sent, alerts = make(root, *errors)
     for _ in range(ROUNDS + 1):
         scripts.tick(NIGHT)
     assert len(brain.tasks) == 3 * ROUNDS
-    assert len(alerts) == ROUNDS
-    assert "так і не склався" in alerts[-1]
+    assert len(alerts) == ROUNDS - 1
+    # the last round asks him what next (T63): one more try, or wait for a session
+    assert "так і не склався" in sent[-1] and sent[-1].endswith("чи чекати сеансу?")
+    assert [a[1] for a in scripts.asked[-1]] == [
+        "s:retry:script:202612010800",
+        "s:wait:202612010800",
+    ]
+    assert scripts.retry("202612010800").startswith("Добре, ще раз")
+    scripts.tick(NIGHT)  # the rounds are forgotten: the brain is asked again
+    assert len(brain.tasks) == 3 * ROUNDS + 3
 
 
 def test_logged_out_claude_is_not_a_failed_try(root):

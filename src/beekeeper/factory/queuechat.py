@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from pathlib import Path
 
+from .ask import check, rows
 from .gitsync import GitSync
 from .intake import place, show_queue
 from .queue import QUEUE_FILE, Queue, load_queue, save_queue
@@ -33,7 +34,7 @@ MAX_TITLE = 80
 SHOW_WORDS = {"/queue", "/черга", "черга", "черга?", "покажи чергу", "чергу"}
 CANCEL_WORDS = {"відміна", "скасуй", "скасувати", "не треба", "/cancel"}
 
-ASK_TITLE = "Нова назва для «{title}»? Напиши одним рядком. «Відміна» лишить як є."
+ASK_TITLE = "Напиши нову назву одним рядком.\nЯк назвати «{title}»?"
 ASK_DELETE = "Викинути «{title}» з черги?"
 GONE = "Цієї ідеї вже нема в черзі."
 KEPT = "Лишив «{title}» як є."
@@ -65,6 +66,12 @@ def buttons(queue: Queue) -> Buttons:
         row += [(f"✏ {n}", f"{PREFIX}:edit:{idea.id}"), (f"🗑 {n}", f"{PREFIX}:del:{idea.id}")]
         rows.append(row)
     return rows
+
+
+def _question(text: str, answers: list[tuple[str, str]], toast: str = "") -> View:
+    """A question in place of the queue (T63): refused here if it is vague."""
+    check(text, answers)
+    return View(text, rows(answers), toast)
 
 
 class QueueChat:
@@ -113,10 +120,13 @@ class QueueChat:
         if op == "first":
             return self._change(queue.first(idea_id), idea_id, f"queue: first #{idea_id}", now)
         if op == "del":
-            return View(
-                ASK_DELETE.format(title=title),
-                [[("Так, викинути", f"{PREFIX}:del!:{idea_id}"), ("Ні", f"{PREFIX}:show")]],
-            )
+            self.save_editing(None)
+            answers = [("Так, викинути", f"{PREFIX}:del!:{idea_id}"), ("Ні", f"{PREFIX}:show")]
+            return _question(ASK_DELETE.format(title=title), answers)
+        if op == "keep":
+            self.save_editing(None)
+            note = KEPT.format(title=title)
+            return self._with(self.view(now, queue, note), toast=note)
         if op == "del!":
             queue = queue.delete(idea_id)
             self._save(queue, f"queue: delete #{idea_id}")
@@ -124,7 +134,11 @@ class QueueChat:
             return self._with(self.view(now, queue, note), toast=note)
         if op == "edit":
             self.save_editing(idea_id)
-            return self._with(self.view(now, queue, ASK_TITLE.format(title=title)), toast="Пиши")
+            answers = [
+                ("Лишити як є", f"{PREFIX}:keep:{idea_id}"),
+                ("🗑 Викинути з черги", f"{PREFIX}:del:{idea_id}"),
+            ]
+            return _question(ASK_TITLE.format(title=title), answers, toast="Пиши")
         raise StateError(f"unknown queue button: {data!r}")
 
     def _change(self, queue: Queue, idea_id: int, commit: str, now: datetime) -> View:

@@ -18,7 +18,7 @@ A bare "погоджую" needs no brain.
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from difflib import SequenceMatcher
 from pathlib import Path
@@ -26,6 +26,8 @@ from pathlib import Path
 from beekeeper import growth, style
 from beekeeper.episode import Episode, load_cast, load_episode
 
+from .answers import script_answers
+from .ask import Answer
 from .brain import Brain, BrainAuthError, BrainError, Job
 from .calendar import deadlines
 from .gitsync import GitSync
@@ -64,7 +66,8 @@ ACCEPTED = "Прийняв {number} «{title}» на {day}. Далі ролик.
 SILENT = "Мовчання — знак згоди: прийняв {number} «{title}» на {day}. Далі ролик."
 NOT_EDITED = (
     "Правку не вніс з {tries} спроб: {problem}. Сценарій лишився як був; "
-    "скажи інакше або «погоджую»."
+    "правку можна сказати інакше, відповіддю на сценарій.\n"
+    "Погоджуєш {number} як є?"
 )
 NO_LEVERS = "Правку не вніс: growth.yaml зламаний ({problem}). Сценарій лишився як був."
 NO_STYLE = "Правку не вніс: {problem}. Сценарій лишився як був."
@@ -123,7 +126,7 @@ class Review:
     def __init__(
         self,
         brain: Brain,
-        send: Callable[[str], list[int]],
+        send: Callable[[str, Sequence[Answer]], list[int]],
         root: Path = Path("."),
         git: GitSync | None = None,
         temp: Path = TEMP,
@@ -203,7 +206,7 @@ class Review:
             if now < deadlines(slot.release).accept:
                 continue
             ep = self._accept(slot, now, "silence")
-            self.send(SILENT.format(number=ep.id, title=ep.title.get("ua", ""), day=_day(slot)))
+            self.send(SILENT.format(number=ep.id, title=ep.title.get("ua", ""), day=_day(slot)), ())
             accepted += 1
         return accepted
 
@@ -283,20 +286,21 @@ class Review:
         if answer is None:
             first = found[0] if found else "unknown"
             more = f" (і ще {len(found) - 1})" if len(found) > 1 else ""
-            return NOT_EDITED.format(tries=TRIES, problem=f"{first}{more}")
+            said = NOT_EDITED.format(tries=TRIES, problem=f"{first}{more}", number=old.id)
+            self.send(said, script_answers(slot.release))
+            return ""
 
         new = load_episode(path, cast)
         old_de, new_de = script_lines(old, "de"), script_lines(new, "de")
         marked = mark(old_de, new_de)
         legend = DE_SAME if old_de == new_de else DE_MARKED
-        parts = [answer["reply"].strip(), legend, message(new, slot, marked, edited=True)]
         note = to_temp(self.temp, new, slot)
-        if note:
-            parts.append(note)
-        ids = self.send("\n\n".join(p for p in parts if p))
+        script = message(new, slot, marked, edited=True, note=note)
+        parts = [answer["reply"].strip(), legend, script]
+        ids = self.send("\n\n".join(p for p in parts if p), script_answers(slot.release))
         slots = load_slots(self.root / SLOTS_FILE)
         slots = slots.advance(slot.release, State.SENT, now)  # sent -> sent: the new script
-        slots = slots.set_message(slot.release, "script", ids[0])
+        slots = slots.set_message(slot.release, "script", ids[-1])
         save_slots(slots, self.root / SLOTS_FILE)
         self.git.sync(answer["commit"].strip() or f"script edit: {slot.episode}", PATHS)
         log.info("script %s edited", slot.episode)

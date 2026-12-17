@@ -135,8 +135,11 @@ def test_both_story_and_command(tmp_path):
 
 
 def test_unsure_asks_once_then_reads_both_messages(tmp_path):
-    intake, brain, git = make(tmp_path, answer("unsure", "", question="Це в чергу?"), answer())
+    asked = answer("unsure", "", question="Це в чергу?")
+    asked["answers"] = ["Так, побрехенька", "Ні, команда"]
+    intake, brain, git = make(tmp_path, asked, answer())
     assert intake.process("ведмідь і вулик", 11, NOW) == "Це в чергу?"
+    assert intake.asked == [("Так, побрехенька", "i:0"), ("Ні, команда", "i:1")]
     assert git.synced == []
     assert load_queue(tmp_path / "factory/queue.yaml").items == ()
     intake.process("так, це побрехенька", 12, NOW)

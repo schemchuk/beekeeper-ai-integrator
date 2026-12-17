@@ -25,6 +25,8 @@ from pathlib import Path
 from beekeeper.episode import load_cast, load_episode
 from beekeeper.render import FALLBACK_FILE, reel_path
 
+from .answers import forget_rounds, gave_up_answers, key, reel_answers
+from .ask import Answer
 from .gitsync import GitSync
 from .handoff import GhError, GitHub, HandoffError, hand_off, tag
 from .intake import when
@@ -43,10 +45,17 @@ BUILD_TIMEOUT = 90 * 60  # seconds; a CPU render of both languages takes a few m
 STOP_WORDS = {"стоп", "stop", "/stop", "зупини", "зупинити"}
 STOPPABLE = (State.SENT, State.ACCEPTED, State.BUILT, State.HANDED_OFF)
 
-REEL = "Ролик {number} «{title}» готовий, вийде {day} о 08:00. «Стоп» до виходу зупинить."
+REEL = (
+    "Ролик {number} «{title}» готовий, вийде {day} о 08:00. «Стоп» до виходу зупинить.\nВипускаємо?"
+)
 FALLBACK = "Ролик {episode} намальований не вийшов, зібрав у старому вигляді: {problem}"
 FAILED = "{what} {episode} не вдалося: {problem}. Спробую ще раз за чверть години ({n} з {rounds})."
-GAVE_UP = "{what} {episode} так і не вдалося ({rounds} спроби): {problem}. Потрібен сеанс з Claude."
+GAVE_UP = (
+    "{what} {episode} так і не вдалося ({rounds} спроби): {problem}. "
+    "Полагодити може сеанс з Claude.\n"
+    "Пробувати ще раз, зупинити чи чекати сеансу?"
+)
+RETRIED = "Добре, ще раз візьмусь за {episode} за чверть години."
 STOPPED = "Зупинив {episode}{release}. Ідея знову перша в черзі."
 NOTHING_TO_STOP = "Нема чого зупиняти: жоден ролик не чекає на вихід."
 STOP_FAILED = (
@@ -82,15 +91,17 @@ def run_build(episode: Path, root: Path) -> tuple[bool, str]:
 class Production:
     def __init__(
         self,
-        send_video: Callable[[Path, str], int],
+        send_video: Callable[[Path, str, Sequence[Answer]], int],
         alert: Callable[[str], None],
         root: Path = Path("."),
         git: GitSync | None = None,
         build: Build = run_build,
         handoff: HandOff | None = None,
         github: GitHub | None = None,
+        ask: Callable[[str, Sequence[Answer]], object] | None = None,
     ) -> None:
         self.send_video = send_video
+        self.ask = ask or (lambda text, answers: alert(text))
         self.alert = alert
         self.root = root
         self.git = git or GitSync(root)
@@ -106,10 +117,22 @@ class Production:
         n = int(rounds.get(key, 0)) + 1
         write_yaml(self.root / ROUNDS_FILE, {**rounds, key: n})
         what = "Зібрати ролик" if step == "build" else "Віддати postpilot"
-        template = GAVE_UP if n >= ROUNDS else FAILED
-        self.alert(
-            template.format(what=what, episode=slot.episode, problem=problem, n=n, rounds=ROUNDS)
+        said = (GAVE_UP if n >= ROUNDS else FAILED).format(
+            what=what, episode=slot.episode, problem=problem, n=n, rounds=ROUNDS
         )
+        if n >= ROUNDS:
+            self.ask(said, gave_up_answers(step, slot.release))
+        else:
+            self.alert(said)
+
+    def retry(self, step: str, k: str) -> str:
+        """His "🔁" after a step gave up: the next tick tries it again."""
+        rounds = read_yaml(self.root / ROUNDS_FILE)
+        write_yaml(self.root / ROUNDS_FILE, forget_rounds(rounds, step, k))
+        slot = next(
+            (s for s in load_slots(self.root / SLOTS_FILE).items if key(s.release) == k), None
+        )
+        return RETRIED.format(episode=slot.episode if slot else k)
 
     def _spent(self, step: str, slot: Slot) -> bool:
         rounds = read_yaml(self.root / ROUNDS_FILE)
@@ -154,7 +177,7 @@ class Production:
             self.alert(FALLBACK.format(episode=slot.episode, problem=problem[:300]))
         number, title = self._title(slot)
         caption = REEL.format(number=number, title=title, day=when(slot.release))
-        message = self.send_video(reel, caption)
+        message = self.send_video(reel, caption, reel_answers(slot.release))
         self._advance(slot, State.BUILT, now, reel=message)
         return True
 
@@ -182,9 +205,11 @@ class Production:
         slots = load_slots(self.root / SLOTS_FILE).items
         return [s for s in slots if s.state in STOPPABLE and now < s.release]
 
-    def stop(self, now: datetime) -> str:
-        """Stop the next slot on its way out; what to say."""
+    def stop(self, now: datetime, release: datetime | None = None) -> str:
+        """Stop the next slot on its way out (or the one of `release`); what to say."""
         waiting: Sequence[Slot] = self.stoppable(now)
+        if release is not None:
+            waiting = [s for s in waiting if s.release == release]
         if not waiting:
             return NOTHING_TO_STOP
         slot = waiting[0]

@@ -2,6 +2,7 @@ from datetime import datetime
 
 import pytest
 
+from beekeeper.factory.ask import check
 from beekeeper.factory.calendar import BERLIN
 from beekeeper.factory.service import GREETING, SAVED, SAVED_VOICE, TICK_EVERY, Factory, Job
 from beekeeper.factory.telegram import TelegramError, Update
@@ -16,6 +17,8 @@ class FakeBot:
         self.answered = []
         self.asked_offsets = []
         self.fail_send = False
+        self.asked = []
+        self.dropped = []
 
     def get_updates(self, offset=None, timeout=50):
         self.asked_offsets.append(offset)
@@ -28,6 +31,15 @@ class FakeBot:
             raise TelegramError("sendMessage: down")
         self.sent.append(text)
         return [1]
+
+    def say(self, text, answers=()):
+        if answers:
+            check(text, answers)  # a vague question never leaves, as in Telegram.ask
+            self.asked.append((text, list(answers)))
+        return self.send_message(text)
+
+    def drop_buttons(self, message_id):
+        self.dropped.append(message_id)
 
     def answer_button(self, callback_id, text=""):
         self.answered.append((callback_id, text))

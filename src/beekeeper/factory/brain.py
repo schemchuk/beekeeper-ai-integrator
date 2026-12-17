@@ -41,7 +41,8 @@ AUTH_HINTS = (
 
 AUTH_MESSAGE = (
     "Claude Code на ноутбуці розлогінився, тож писати й розбирати я зараз не можу. "
-    "Відкрий термінал, набери claude і зроби /login. Решта фабрики працює далі."
+    "Відкрий термінал, набери claude і зроби /login. Решта фабрики працює далі.\n"
+    "Зробиш /login зараз?"
 )
 
 # Claude at its limit or logged out: the same run on the local FreeLLMAPI (T61, ADR 014).

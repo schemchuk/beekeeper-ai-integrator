@@ -123,7 +123,8 @@ def test_broken_button(tmp_path):
 def test_edit_takes_the_next_message_as_title(tmp_path):
     chat, git = make(tmp_path, "Пошта", "Ярмарок")
     ask = chat.press("q:edit:2", NOW)
-    assert "Нова назва для «Ярмарок»?" in ask.text
+    assert ask.text.endswith("Як назвати «Ярмарок»?")
+    assert ask.buttons == [[("Лишити як є", "q:keep:2")], [("🗑 Викинути з черги", "q:del:2")]]
     assert chat.editing() == 2
     view = chat.finish_edit("Ярмарок у Пирятині\nі ще щось", NOW)
     assert titles(tmp_path) == ["Пошта", "Ярмарок у Пирятині"]

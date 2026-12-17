@@ -89,7 +89,9 @@ systemctl --user disable --now beekeeper-factory   # switch it off
     characters), the idea goes to the end of `factory/queue.yaml`; the reply says its
     place and release date;
   - command: show the queue, put an idea first, up, to a place, rename, delete;
-  - unsure: one short question; his next message is read together with the first.
+  - unsure: one short question with 2-4 answers as buttons (T63); a tap or his next
+    message is read together with the first. A vague brain question (no "?", not 2-4
+    answers) is replaced by the default one ("Побрехенька, в чергу" / "Команда для черги").
   Then the inbox file is removed and the factory commits `content: ...` (only `bible/` and
   `factory/`) and pushes. If sorting fails, the message stays in `work/factory/inbox/` for
   the next Claude session.
@@ -102,8 +104,8 @@ systemctl --user disable --now beekeeper-factory   # switch it off
 - `/queue` (in the bot's command menu) or "черга" / "покажи чергу" (T29) -> the queue at
   once, no brain: position, title, release date, and per idea the buttons ⬆ (up), ⏫
   (first), ✏ (new title) and 🗑 (delete, asks once more). A press redraws the same message.
-  After ✏ his next message, typed or spoken, is the new title (not an idea); "відміна"
-  keeps the old one; the pending edit lives in `work/factory/edit.yaml`. Every change is
+  After ✏ the bot asks "Як назвати …?" with "Лишити як є" and "🗑 Викинути з черги"; his
+  next message, typed or spoken, is the new title (not an idea); "відміна" keeps the old one; the pending edit lives in `work/factory/edit.yaml`. Every change is
   committed (`content: queue: ...`). A queue shown after a worded request gets the buttons
   too.
 - The clock ticks every 15 minutes and right after a wake-up and runs the deadline jobs.
@@ -158,6 +160,23 @@ systemctl --user disable --now beekeeper-factory   # switch it off
   brain like any other problem. By hand: `uv run beekeeper flavour episodes/<episode>`.
 - The Telegram offset is kept in `work/factory/offset` (local), so a restart does not
   answer old messages again.
+- Asking him (T63, his word 2026-12-17, `factory/ask.py`): every message that waits for his
+  action is a question: context lines, the last line the question ending with "?", and 2-4
+  different answers as buttons (one a row, up to 40 characters), each one the factory acts
+  on. `Telegram.ask` refuses a vague question before anything is sent. The questions and
+  their buttons (`factory/answers.py`, data `s:<act>:<release YYYYMMDDHHMM>`):
+  - the script for approval and "правку не вніс": ✅ Погоджую / 🛑 Стоп, не випускати
+    (a "Reply" with an edit stays his own answer);
+  - the built reel: ✅ Випускай / 🛑 Стоп, не випускати (stops that slot);
+  - a script, build or handoff that gave up after 3 rounds: 🔁 Спробуй ще раз (forgets the
+    rounds of that slot and step, the next tick tries again) / 🛑 Стоп (build, handoff) /
+    ⏸ Чекай сеансу з Claude;
+  - Claude logged out: ✅ Зробив /login (a tiny `hello` job checks it; still out, he is
+    asked again) / ⏸ Пізніше;
+  - the intake's question (above), the queue's ✏ and 🗑, the producer's title edit and
+    comment reply (✅ / ↩️).
+  An answered question loses its buttons; a button whose slot has moved on says "Ця кнопка
+  вже не активна." and changes nothing.
 
 ## The factory commits to `main`
 
