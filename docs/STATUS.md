@@ -4,7 +4,16 @@ Handoff only; task history lives in `docs/roadmap.md`, git and PRs.
 
 Active agent: none.
 
-## Now (2026-12-15)
+## Now (2026-12-17): retired
+
+- **The factory is retired (his word 2026-12-17: "реанімовувати фабрику я вважаю невартим";
+  producer ADR 015).** `beekeeper-factory.service` is stopped and disabled; no release is
+  pending (last tag `reel/008`). Do not start it or tag a release without his word. The
+  shemchuk channel is now the producer's own project. `beekeeper-stats.timer` keeps counting
+  the published reels. The postpilot project `beekeeper` stays enabled for now only because
+  nothing new is tagged; the producer turns it off when it rewires the channel.
+
+## Before (2026-12-15)
 
 - Live checkout: `main`. Active agent: none (the producer works on T59 in its own worktree).
 - 008 is the first drawn release: built drawn in DE and UA with no fallback, published on the
