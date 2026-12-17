@@ -32,6 +32,7 @@ from brain.extract import swears
 
 from beekeeper import growth
 
+from .ask import check, rows
 from .brain import Brain, BrainAuthError, BrainError, Job
 from .handoff import AI_LABEL, REPO, Run, run_gh
 from .slots import SLOTS_FILE, State, load_slots
@@ -302,10 +303,13 @@ class Repack:
             f"Було:\n{edit.old_title}\n{edit.old_description}\n\n"
             f"Стане:\n{edit.title}\n{edit.description}"
         )
-        buttons = [
-            [("✅ Погодити", f"{PREFIX}:ok:{edit.key}"), ("↩️ Відхилити", f"{PREFIX}:no:{edit.key}")]
+        answers = [
+            ("✅ Погодити", f"{PREFIX}:ok:{edit.key}"),
+            ("↩️ Відхилити", f"{PREFIX}:no:{edit.key}"),
         ]
-        edit.message_id = self.send(text[:4000], buttons)[-1]
+        text = f"{text[:3900]}\n\nОновлюємо назву й опис {edit.episode}?"
+        check(text, answers)
+        edit.message_id = self.send(text, rows(answers))[-1]
         save(self.root, edit)
 
     def _release(self, edit: Edit, now: datetime) -> None:

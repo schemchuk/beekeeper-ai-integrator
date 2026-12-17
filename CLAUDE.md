@@ -14,3 +14,6 @@ where it says more than the brain, this file wins here.
 - Stories he drops in chat: his words go to the brain, the world goes to `bible/` as
   `bible/README.md` describes (verbatim story file, calendar, characters, ideas).
   Episodes follow the beekeeper's calendar (`bible/apiary-calendar.md`).
+- Asking him (his word 2026-12-17, T63): every bot message that needs his action is one
+  question (last line ends with "?") with 2-4 answers as buttons the factory acts on
+  (`factory/ask.py`, `Telegram.ask`); a vague question is refused unsent.

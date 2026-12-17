@@ -16,6 +16,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from .ask import AskError, check
 from .brain import Brain, BrainError, Job
 from .gitsync import GitSync
 from .queue import QUEUE_FILE, Idea, Queue, load_queue, save_queue
@@ -31,6 +32,8 @@ JOB = Job("intake", writes=("bible",), timeout=5 * 60, voice=True)
 STORIES = Path("bible/stories")
 PENDING_FILE = Path("work/factory/pending.yaml")
 DEFAULT_QUESTION = "Це побрехенька для черги чи команда?"
+DEFAULT_ANSWERS = ("Побрехенька, в чергу", "Команда для черги")
+PREFIX = "i"  # button data: i:<n>, the n-th answer to the pending question
 WEEKDAYS = ("пн", "вт", "ср", "чт", "пт", "сб", "нд")
 ENGLISH_DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
 
@@ -42,6 +45,22 @@ class Pending:
     text: str
     question: str
     uid: int
+    answers: tuple[str, ...] = ()
+
+
+def question(asked: str, answers: list[str] | None) -> tuple[str, tuple[str, ...]]:
+    """The brain's question with its answers, or the default one if it is vague (T63)."""
+    labels = tuple(a.strip() for a in answers or ())
+    try:
+        check(asked, [(label, f"{PREFIX}:{n}") for n, label in enumerate(labels)])
+    except AskError as e:
+        log.warning("intake question refused (%s): %r %r", e, asked, labels)
+        return DEFAULT_QUESTION, DEFAULT_ANSWERS
+    return asked.strip(), labels
+
+
+def question_answers(pending: Pending) -> list[tuple[str, str]]:
+    return [(label, f"{PREFIX}:{n}") for n, label in enumerate(pending.answers)]
 
 
 def when(moment: datetime) -> str:
@@ -79,6 +98,7 @@ class Intake:
         self.git = git or GitSync(root)
         self.review = review
         self.showed = False  # the last reply lists the queue: the factory adds its buttons
+        self.asked: list[tuple[str, str]] = []  # the last reply is a question: its answers
 
     # --- state ----------------------------------------------------------------------
 
@@ -86,16 +106,20 @@ class Intake:
         data = read_yaml(self.root / PENDING_FILE)
         if not data.get("text"):
             return None
-        return Pending(str(data["text"]), str(data.get("question", "")), int(data.get("uid", 0)))
+        return Pending(
+            str(data["text"]),
+            str(data.get("question", "")),
+            int(data.get("uid", 0)),
+            tuple(str(a) for a in data.get("answers") or ()),
+        )
 
     def save_pending(self, pending: Pending | None) -> None:
         path = self.root / PENDING_FILE
         if pending is None:
             path.unlink(missing_ok=True)
         else:
-            write_yaml(
-                path, {"text": pending.text, "question": pending.question, "uid": pending.uid}
-            )
+            data = {"text": pending.text, "question": pending.question, "uid": pending.uid}
+            write_yaml(path, {**data, "answers": list(pending.answers)})
 
     # --- the job --------------------------------------------------------------------
 
@@ -128,7 +152,7 @@ class Intake:
 
     def process(self, text: str, uid: int, now: datetime) -> str:
         """Handle one message; the reply for the chat."""
-        self.showed = False
+        self.showed, self.asked = False, []
         pending = self.load_pending()
         source_uid = pending.uid if pending else uid
         story_file = STORIES / f"{now:%Y-%m-%d}-telegram-{source_uid}.md"
@@ -139,10 +163,12 @@ class Intake:
         kind = answer["kind"]
         log.info("intake %s: %s", uid, kind)
         if kind == "unsure":
-            question = (answer.get("question") or "").strip() or DEFAULT_QUESTION
+            asked, labels = question(answer.get("question") or "", answer.get("answers"))
             first = pending.text if pending else text
-            self.save_pending(Pending(first, question, source_uid))
-            return question
+            waiting = Pending(first, asked, source_uid, labels)
+            self.save_pending(waiting)
+            self.asked = question_answers(waiting)
+            return asked
         if kind in ("edit", "approve"):
             if self.review is None or not self.review.waiting():
                 raise BrainError(f"intake: {kind} but no script waits for approval")

@@ -6,6 +6,7 @@ import pytest
 import yaml
 
 from beekeeper.factory import review as review_module
+from beekeeper.factory.ask import check
 from beekeeper.factory.brain import BrainAuthError, BrainError
 from beekeeper.factory.calendar import BERLIN
 from beekeeper.factory.intake import Intake
@@ -80,7 +81,9 @@ def sent(root):
 def make_review(root, *answers):
     brain, git, out = FakeBrain(*answers), FakeGit(), []
 
-    def send(text):
+    def send(text, answers=()):
+        if answers:
+            check(text, answers)  # a vague question never leaves
         out.append(text)
         return [900 + len(out)]
 
@@ -169,10 +172,12 @@ def test_a_failed_edit_keeps_the_old_script(sent):
     review, brain, git, out = make_review(
         sent, edit_answer(wrong_id), edit_answer(wrong_id), BrainError("timeout")
     )
-    reply = review.edit("Правка.", EDITED)
-    assert reply.startswith("Правку не вніс з 3 спроб: timeout.")
+    assert review.edit("Правка.", EDITED) == ""
+    (said,) = out  # a question with the script's answers (T63)
+    assert said.startswith("Правку не вніс з 3 спроб: timeout.")
+    assert said.endswith("Погоджуєш 004 як є?")
     assert path.read_text(encoding="utf-8") == before
-    assert out == [] and git.synced == []
+    assert git.synced == []
     assert slot_of(sent).messages == {"script": 501}
 
 

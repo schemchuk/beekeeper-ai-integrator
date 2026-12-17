@@ -22,7 +22,7 @@ from __future__ import annotations
 import logging
 import re
 import shutil
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from datetime import datetime
 from pathlib import Path
 
@@ -32,6 +32,8 @@ from beekeeper.post import post_text
 from beekeeper.sfx import LIBRARY
 
 from . import flavour as flavours
+from .answers import forget_rounds, gave_up_answers, script_answers
+from .ask import Answer
 from .brain import Brain, BrainAuthError, BrainError, Job
 from .calendar import deadlines
 from .gitsync import CONTENT, GitSync
@@ -68,8 +70,10 @@ FAILED = (
 )
 GAVE_UP = (
     "Сценарій на {day} так і не склався ({rounds} кола по {tries} спроби): {problem}. "
-    "Ідея лишилась у черзі, потрібен сеанс з Claude."
+    "Ідея лишилась у черзі; полагодити може сеанс з Claude.\n"
+    "Пробувати ще раз чи чекати сеансу?"
 )
+RETRIED = "Добре, ще раз сяду за сценарій на {day} за чверть години."
 
 
 class ScriptError(RuntimeError):
@@ -198,8 +202,10 @@ def message(
     slot: Slot,
     de_lines: list[str] | None = None,
     edited: bool = False,
+    note: str = "",
 ) -> str:
-    """The script for the chat; `de_lines` replaces the German text (marked after an edit)."""
+    """The script for the chat, ending with the question (T63); `de_lines` replaces the
+    German text (marked after an edit), `note` goes just before the question."""
     accept = deadlines(slot.release).accept
     head = "Новий сценарій" if edited else "Сценарій"
     de = script_lines(episode, "de") if de_lines is None else de_lines
@@ -209,11 +215,12 @@ def message(
         f"🇩🇪 Deutsch: «{episode.title.get('de', '')}»\n" + "\n".join(de),
         f"Обкладинка: {cover_idea(episode)}",
         "Пост (DE):\n" + post_text(episode, "de").strip(),
-        "Правки пиши відповіддю на це повідомлення, текстом або голосом. «Погоджую» приймає "
-        "одразу; "
-        f"якщо мовчатимеш, приймаю {when(accept)} о 07:00.",
+        note,
+        "Правки пиши відповіддю на це повідомлення, текстом або голосом; якщо мовчатимеш, "
+        f"приймаю {when(accept)} о 07:00.\n"
+        f"Погоджуєш {episode.id} «{episode.title.get('ua', '')}»?",
     ]
-    return "\n\n".join(parts)
+    return "\n\n".join(p for p in parts if p)
 
 
 def markdown(episode: Episode, slot: Slot) -> str:
@@ -255,7 +262,7 @@ class Scripts:
     def __init__(
         self,
         brain: Brain,
-        send: Callable[[str], list[int]],
+        send: Callable[[str, Sequence[Answer]], list[int]],
         alert: Callable[[str], None],
         root: Path = Path("."),
         git: GitSync | None = None,
@@ -300,8 +307,13 @@ class Scripts:
             done += 1
             write_yaml(self.root / ROUNDS_FILE, {**rounds, key: done})
             day = when(release)
-            template = GAVE_UP if done >= ROUNDS else FAILED
-            self.alert(template.format(day=day, tries=TRIES, problem=e, round=done, rounds=ROUNDS))
+            if done < ROUNDS:
+                self.alert(
+                    FAILED.format(day=day, tries=TRIES, problem=e, round=done, rounds=ROUNDS)
+                )
+            else:
+                said = GAVE_UP.format(day=day, tries=TRIES, problem=e, rounds=ROUNDS)
+                self.send(said, gave_up_answers("script", release))
             return False
         slots = slots.plan(release, idea, now)
         queue, slots = bind_script(queue, slots, release, folder, now)
@@ -404,11 +416,11 @@ class Scripts:
                 continue
             cast = load_cast(self.root / CAST)
             episode = load_episode(self.root / EPISODES / str(slot.episode), cast)
-            text = message(episode, slot)
-            note = self.to_temp(episode, slot)
-            ids = self.send(text if not note else f"{text}\n\n{note}")
+            text = message(episode, slot, note=self.to_temp(episode, slot))
+            ids = self.send(text, script_answers(slot.release))
             slots = slots.advance(slot.release, State.SENT, now)
-            slots = slots.set_message(slot.release, "script", ids[0])
+            # the piece with the question: the one he answers with "Reply"
+            slots = slots.set_message(slot.release, "script", ids[-1])
             save_slots(slots, self.root / SLOTS_FILE)
             self.git.sync(f"script sent: {slot.episode}", PATHS)
             sent += 1
@@ -416,6 +428,13 @@ class Scripts:
 
     def to_temp(self, episode: Episode, slot: Slot) -> str:
         return to_temp(self.temp, episode, slot)
+
+    def retry(self, k: str) -> str:
+        """His "🔁" after the script gave up: the next tick writes it again."""
+        rounds = self._rounds()
+        write_yaml(self.root / ROUNDS_FILE, forget_rounds(rounds, None, k))
+        day = datetime.strptime(k, "%Y%m%d%H%M")
+        return RETRIED.format(day=when(day))
 
 
 def to_temp(temp: Path, episode: Episode, slot: Slot) -> str:

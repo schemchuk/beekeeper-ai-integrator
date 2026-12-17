@@ -113,7 +113,8 @@ def test_brief_job_tap_release(root):
     assert "reach office managers" in task and POST in task and "Hashtags" in task
     text, buttons = sent[-1]
     assert "Стане:\nEin Gaul, 37 Säcke: was zuerst runter?" in text and "412 views" in text
-    assert [b[1] for b in buttons[0]] == [f"e:ok:{EP}-1", f"e:no:{EP}-1"]
+    assert text.endswith(f"Оновлюємо назву й опис {EP}?")
+    assert [row[0][1] for row in buttons] == [f"e:ok:{EP}-1", f"e:no:{EP}-1"]
 
     assert worker.press(f"e:ok:{EP}-1", 71, NOW) == "Правку погоджено."
     tag, files = gh.created[0]

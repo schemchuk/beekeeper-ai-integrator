@@ -9,6 +9,7 @@ The bot token is part of every URL; it never appears in an error message.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from collections.abc import Callable, Sequence
@@ -16,6 +17,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 import httpx
+
+from . import ask as asking
 
 API = "https://api.telegram.org"
 ENV_FILE = Path(".env")
@@ -267,13 +270,40 @@ class Telegram:
             if "message is not modified" not in str(e):
                 raise
 
+    def ask(self, text: str, answers: Sequence[asking.Answer]) -> list[int]:
+        """A question to him with the answers that work (T63); a vague one is refused unsent."""
+        asking.check(text, answers)
+        return self.send_message(text, asking.rows(answers))
+
+    def say(self, text: str, answers: Sequence[asking.Answer] = ()) -> list[int]:
+        """A question when there are answers, a plain message otherwise."""
+        return self.ask(text, answers) if answers else self.send_message(text)
+
+    def drop_buttons(self, message_id: int) -> None:
+        """Take the buttons off an answered question (any message: text or video)."""
+        payload = {
+            "chat_id": self.config.chat_id,
+            "message_id": message_id,
+            "reply_markup": keyboard([]),
+        }
+        try:
+            self._call("editMessageReplyMarkup", json=payload)
+        except TelegramError as e:
+            if "message is not modified" not in str(e):
+                raise
+
     def set_commands(self, commands: Sequence[tuple[str, str]]) -> None:
         """The command menu next to his input field: (command, description) pairs."""
         menu = [{"command": c, "description": d} for c, d in commands]
         self._call("setMyCommands", json={"commands": menu})
 
-    def send_video(self, path: Path, caption: str = "") -> int:
-        return self._send_file("sendVideo", "video", path, caption)
+    def send_video(
+        self, path: Path, caption: str = "", answers: Sequence[asking.Answer] = ()
+    ) -> int:
+        """The video; with answers, its caption is a question (T63)."""
+        if answers:
+            asking.check(caption, answers)
+        return self._send_file("sendVideo", "video", path, caption, asking.rows(answers))
 
     def send_photo(self, path: Path, caption: str = "") -> int:
         return self._send_file("sendPhoto", "photo", path, caption)
@@ -285,7 +315,9 @@ class Telegram:
             payload["text"] = text[:200]
         self._call("answerCallbackQuery", json=payload)
 
-    def _send_file(self, method: str, field: str, path: Path, caption: str) -> int:
+    def _send_file(
+        self, method: str, field: str, path: Path, caption: str, buttons: Buttons = ()
+    ) -> int:
         if len(caption) > MAX_CAPTION:
             raise TelegramError(f"caption longer than {MAX_CAPTION} characters")
         if not path.is_file():
@@ -293,6 +325,8 @@ class Telegram:
         data = {"chat_id": str(self.config.chat_id)}
         if caption:
             data["caption"] = caption
+        if buttons:
+            data["reply_markup"] = json.dumps(keyboard(buttons), ensure_ascii=False)
         # Bytes, not an open file: a retry after 429 sends them again from the start.
         result = self._call(method, data=data, files={field: (path.name, path.read_bytes())})
         return result["message_id"]

@@ -47,11 +47,14 @@ from pathlib import Path
 from beekeeper import growth
 
 from . import calendar
+from .answers import SlotAnswers
+from .ask import Answer
 from .brain import Brain, BrainAuthError, BrainError
+from .brain import Job as BrainJob
 from .calendar import BERLIN
 from .gitsync import GitSync
 from .handover import Handover
-from .intake import Intake
+from .intake import Intake, question_answers
 from .production import Production, is_stop
 from .queuechat import QueueChat, View, is_show
 from .repack import Repack
@@ -85,6 +88,9 @@ SAVED_VOICE = "Голосове зберіг. Розшифрую на найбл
 LISTENING = "Слухаю..."
 HEARD = "Почув так: {text}"
 NOT_HEARD = "Не розчув голосове: {error}. Запис лежить у work/factory/voice/, нічого не пропало."
+LOGIN = [("✅ Зробив /login", "a:login"), ("⏸ Пізніше", "a:later")]
+BACK = "Claude на місці, пишу й розбираю далі."
+STALE = "Ця кнопка вже не активна."
 
 
 def now_berlin() -> datetime:
@@ -131,8 +137,12 @@ class Factory:
         handover: Handover | None = None,
         repack: Repack | None = None,
         replies: Replies | None = None,
+        answers: SlotAnswers | None = None,
+        check_brain: Callable[[], object] | None = None,
     ) -> None:
         self.bot = bot
+        self.answers = answers
+        self.check_brain = check_brain
         self.repack = repack
         self.replies = replies
         self.handover = handover
@@ -190,6 +200,12 @@ class Factory:
             self.submit(Job(f"button {update.data}", lambda: self.press_reply(update)))
         elif update.kind == "button" and self.queue_chat and update.data.startswith("q:"):
             self.submit(Job(f"button {update.data}", lambda: self.press(update)))
+        elif update.kind == "button" and self.answers and update.data.startswith("s:"):
+            self.submit(Job(f"button {update.data}", lambda: self.press_slot(update)))
+        elif update.kind == "button" and self.intake and update.data.startswith("i:"):
+            self.submit(Job(f"button {update.data}", lambda: self.press_intake(update)))
+        elif update.kind == "button" and update.data.startswith("a:"):
+            self.submit(Job(f"button {update.data}", lambda: self.press_login(update)))
         elif update.kind == "button":
             self.bot.answer_button(update.callback_id, "Ця кнопка ще не працює")
 
@@ -228,8 +244,58 @@ class Factory:
         path.unlink(missing_ok=True)
         if self.queue_chat and getattr(self.intake, "showed", False):
             self.show(View(reply, self.queue_chat.view(self.clock()).buttons))
+        elif reply and getattr(self.intake, "asked", None):  # its question, with answers
+            self.ask(reply, self.intake.asked)
         elif reply:  # an edit sends the new script itself
             self.bot.send_message(reply)
+
+    # --- his buttons under a question (T63) ------------------------------------------
+
+    def _answered(self, update: Update, toast: str) -> None:
+        """Stop the spinner and take the buttons off the answered question."""
+        self.bot.answer_button(update.callback_id, toast)
+        if update.message_id is not None:
+            try:
+                self.bot.drop_buttons(update.message_id)
+            except TelegramError as e:  # too old to edit: the buttons stay, no harm
+                log.warning("could not drop buttons of %s: %s", update.message_id, e)
+
+    def press_slot(self, update: Update) -> None:
+        """A button under a script, a reel or a step that gave up."""
+        assert self.answers is not None
+        toast, said = self.answers.press(update.data, self.clock())
+        self._answered(update, toast)
+        if said:
+            self.bot.send_message(said)
+
+    def press_intake(self, update: Update) -> None:
+        """An answer to the intake's question: read with the first message, as if typed."""
+        assert self.intake is not None
+        pending = self.intake.load_pending()
+        answers = question_answers(pending) if pending else []
+        label = next((label for label, data in answers if data == update.data), None)
+        if label is None:
+            self._answered(update, STALE)
+            return
+        self._answered(update, TAKEN)
+        path = self.save_text(label, update.update_id, source="Button answer")
+        self.take_in(label, update.update_id, path)
+
+    def press_login(self, update: Update) -> None:
+        """ "Зробив /login": a tiny brain job shows whether Claude is back."""
+        if update.data != "a:login" or self.check_brain is None:
+            self._answered(update, "Добре, чекаю.")
+            return
+        self._answered(update, "Перевіряю.")
+        self.check_brain()  # logged out still: run_job asks again
+        self.bot.send_message(BACK)
+
+    def ask(self, text: str, answers: list[Answer]) -> None:
+        """A question to him (T63); like `alert`, a send failure is only logged."""
+        try:
+            self.bot.say(text, answers)
+        except TelegramError:
+            log.exception("could not send the question")
 
     # --- the script waiting for approval (T31), "стоп" (T32) ---------------------------
 
@@ -329,7 +395,7 @@ class Factory:
             job.run()
         except BrainAuthError as e:
             log.error("job %s: claude is logged out", job.name)
-            self.alert(str(e))
+            self.ask(str(e), LOGIN)
         except Exception as e:
             log.exception("job %s failed", job.name)
             self.alert(f"Не вдалося: {job.name}. Причина: {e}. Спробую ще раз пізніше.")
@@ -454,7 +520,7 @@ def main() -> int:
     root = Path(".")
     git = GitSync(root)
     with Telegram(config) as bot:
-        review = Review(Brain(root), send=bot.send_message, root=root, git=git)
+        review = Review(Brain(root), send=bot.say, root=root, git=git)
         factory = Factory(
             bot,
             root=root,
@@ -464,14 +530,22 @@ def main() -> int:
             review=review,
             handover=Handover(),
         )
-        production = Production(bot.send_video, alert=factory.alert, root=root, git=git)
+        production = Production(
+            bot.send_video, alert=factory.alert, root=root, git=git, ask=factory.ask
+        )
         factory.production = production
         try:
             bot.set_commands(COMMANDS)
         except TelegramError as e:
             log.warning("command menu not set: %s", e)
-        scripts = Scripts(
-            Brain(root), send=bot.send_message, alert=factory.alert, root=root, git=git
+        scripts = Scripts(Brain(root), send=bot.say, alert=factory.alert, root=root, git=git)
+
+        def retry(step: str, k: str) -> str:
+            return scripts.retry(k) if step == "script" else production.retry(step, k)
+
+        factory.answers = SlotAnswers(root, review, production, retry)
+        factory.check_brain = lambda: Brain(root).ask(
+            BrainJob("hello", timeout=120), "Скажи, що мозок фабрики на місці."
         )
         factory.repack = Repack(Brain(root), send=bot.send_message, root=root)
         levers = Levers(root, factory.alert)

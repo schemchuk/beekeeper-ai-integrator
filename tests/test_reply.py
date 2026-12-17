@@ -101,7 +101,8 @@ def test_comment_job_tap_release(root):
     assert f"<<<COMMENT\n{SAID}\nCOMMENT>>>" in task and POST in task
     text, buttons = sent[-1]
     assert SAID in text and TEXT in text and "12 Likes" in text
-    assert [b[1] for b in buttons[0]] == [f"c:ok:{EP}-r1", f"c:no:{EP}-r1"]
+    assert text.endswith("Відповідаємо на цей коментар?")
+    assert [row[0][1] for row in buttons] == [f"c:ok:{EP}-r1", f"c:no:{EP}-r1"]
 
     assert worker.press(f"c:ok:{EP}-r1", 71, NOW) == "Відповідь погоджено."
     tag, files = gh.created[0]
